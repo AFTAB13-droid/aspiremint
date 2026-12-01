@@ -45,14 +45,21 @@ export async function POST(req: Request) {
       query.mediator = session.user.id;
     }
 
-    const actorName = role === 'SUBADMIN' ? `SubAdmin ${session.user.name}` : session.user.name;
+    const actorName = (role === 'SUBADMIN' ? `SubAdmin ${session.user.name || "Desk"}` : session.user.name) || "Mediator";
+
+    const normalizedPaidBy = Array.isArray(paidBy)
+      ? paidBy.map((p: any) => String(p).trim()).filter(Boolean).join(" / ")
+      : typeof paidBy === "string"
+        ? paidBy.split("/").map((p) => p.trim()).filter(Boolean).join(" / ")
+        : "";
+    const resolvedPaidByName: string = normalizedPaidBy || actorName;
 
     const updateData: any = {
       status: OrderStatus.COMPLETED,
       'paymentDetails.transactionId': transactionId || `BULK-${Date.now()}`,
       'paymentDetails.paidAt': new Date(),
       'paymentDetails.paidBy': session.user.id,
-      'paymentDetails.paidByName': paidBy || actorName,
+      'paymentDetails.paidByName': resolvedPaidByName,
       mediatorNote: note || "Bulk payment processed."
     };
 
@@ -102,7 +109,7 @@ export async function POST(req: Request) {
     }
 
     // Trigger in-app notifications and refund paid emails in controlled concurrent batches
-    const finalPayerName = paidBy || actorName;
+    const finalPayerName = resolvedPaidByName;
     const finalTxId = updateData['paymentDetails.transactionId'];
 
     await dispatchInBatches(ordersToComplete, 15, async (ord) => {

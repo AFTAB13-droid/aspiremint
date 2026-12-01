@@ -527,7 +527,7 @@ export default function OrderDetailsPage() {
                    <div className="space-y-5 relative z-10">
                       <div className="p-4 rounded-2xl bg-white border border-emerald-50 shadow-sm">
                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Paid By / Disbursed By</p>
-                         <p className="text-sm font-black text-slate-900 uppercase tracking-tight">{order.paymentDetails?.paidByName || "System Disbursed"}</p>
+                         <p className="text-sm font-black text-slate-900 uppercase tracking-tight break-words leading-snug">{order.paymentDetails?.paidByName || "System Disbursed"}</p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
@@ -804,7 +804,7 @@ export default function OrderDetailsPage() {
               <div className="space-y-4 relative z-10">
                 <div className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
                   <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Paid By / Disbursed By</p>
-                  <p className="text-sm font-black text-white uppercase tracking-tight">
+                  <p className="text-sm font-black text-white uppercase tracking-tight break-words leading-snug">
                     {order.paymentDetails?.paidByName || "System Disbursed"}
                   </p>
                 </div>

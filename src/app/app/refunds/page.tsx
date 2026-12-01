@@ -750,7 +750,7 @@ export default function RefundsPage() {
                             <span className="text-[9px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
                               Paid by:
                             </span>
-                            <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 capitalize truncate leading-tight">
+                            <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 capitalize break-words leading-tight">
                               {paidBy}
                             </span>
                           </div>
@@ -869,10 +869,10 @@ export default function RefundsPage() {
                              <button onClick={(e) => { e.stopPropagation(); handleBulkStatus("APPROVE", undefined, [order._id]); }} className="h-9 px-4 rounded-xl bg-emerald-600 text-white text-[9px] font-black uppercase tracking-widest shadow-md shadow-emerald-600/10 active:scale-95 transition-all">APPROVE</button>
                              <button onClick={(e) => { e.stopPropagation(); handleBulkStatus("REJECT", undefined, [order._id]); }} className="h-9 w-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" /></svg></button>
                           </div>
-                        ) : order.status === 'REFUND_SETTLED' ? (
-                           <div className="flex flex-col items-end">
+                        ) : (order.status === 'REFUND_SETTLED' || order.status === 'COMPLETED' || order.status === 'REFUNDED') ? (
+                           <div className="flex flex-col items-end max-w-[180px]">
                               <span className="text-[8px] font-black text-emerald-600 uppercase leading-none">Paid By</span>
-                              <span className="text-[9px] font-black text-slate-900 dark:text-white uppercase truncate max-w-[80px] mt-0.5 leading-none">{order.paymentDetails?.paidByName || "Admin"}</span>
+                              <span className="text-[9px] font-black text-slate-900 dark:text-white uppercase text-right break-words mt-0.5 leading-tight">{order.paymentDetails?.paidByName || order.mediator?.name || "Admin"}</span>
                            </div>
                         ) : role === 'MEDIATOR' && order.status === 'REFUND_APPROVED' ? (
                            <button onClick={(e) => { e.stopPropagation(); handlePay(order._id); }} className="h-9 px-4 rounded-xl bg-emerald-600 text-white text-[9px] font-black uppercase tracking-widest shadow-md shadow-emerald-600/10 active:scale-95 transition-all flex items-center gap-1.5">
@@ -1083,8 +1083,8 @@ export default function RefundsPage() {
                             </>
                           ) : (
                             <div className="flex items-center justify-end gap-3">
-                              <div className="flex flex-col items-end">
-                                <span className="text-[11px] font-black text-emerald-600 uppercase tracking-tighter italic">Paid By {order.paymentDetails?.paidByName || order.mediator?.name || "System"}</span>
+                              <div className="flex flex-col items-end max-w-[240px]">
+                                <span className="text-[11px] font-black text-emerald-600 uppercase tracking-tighter italic text-right break-words leading-snug">Paid By {order.paymentDetails?.paidByName || order.mediator?.name || "System"}</span>
                                 <span className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">
                                   {formatOrdinalDate(order.paymentDetails?.paidAt || order.refundDetails?.submittedAt || order.updatedAt)}
                                 </span>
@@ -1194,7 +1194,9 @@ export default function RefundsPage() {
         isOpen={isBulkModalOpen}
         onClose={() => setBulkModalOpen(false)}
         count={selectedIds.length}
-        totalAmount={orders.find(o => o._id === selectedIds[0])?.refundDetails?.expectedPayout || 0}
+        totalAmount={orders
+          .filter(o => selectedIds.includes(o._id))
+          .reduce((sum, o) => sum + (o.refundDetails?.expectedPayout ?? (o.dealType === "Empty Box" ? (o.amount + (o.lessAmount || 0)) : (o.amount - (o.lessAmount || 0)))), 0)}
         onConfirm={handleBulkPay}
         loading={isProcessing}
         payers={payers}

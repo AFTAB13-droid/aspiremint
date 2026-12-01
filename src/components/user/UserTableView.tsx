@@ -498,7 +498,7 @@ export function UserTableView({ orders, onRefund, onViewDetails, onNewOrder, ref
                       <div className="flex flex-col">
                         {order.status === 'COMPLETED' ? (
                             <>
-                              <span className="text-[10px] font-black text-slate-900 uppercase leading-none">Paid By: {order.paymentDetails?.paidByName || "System"}</span>
+                              <span className="text-[10px] font-black text-slate-900 uppercase leading-snug break-words max-w-[220px]">Paid By: {order.paymentDetails?.paidByName || "System"}</span>
                               <span className="text-[8px] font-bold text-slate-400 uppercase mt-1">
                                   {(order.paymentDetails?.paidAt || order.updatedAt) ? new Date(order.paymentDetails?.paidAt || order.updatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + " • " + new Date(order.paymentDetails?.paidAt || order.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
                               </span>
@@ -657,9 +657,9 @@ export function UserTableView({ orders, onRefund, onViewDetails, onNewOrder, ref
                            ) : ''}
                         </span>
                      </div>
-                     <div className="flex items-center justify-between mt-0.5">
-                        <span className="text-[10px] font-black text-slate-900 dark:text-white uppercase truncate">Paid By: {order.paymentDetails?.paidByName || "System"}</span>
-                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-0.5">
+                        <span className="text-[10px] font-black text-slate-900 dark:text-white uppercase break-words leading-snug">Paid By: {order.paymentDetails?.paidByName || "System"}</span>
+                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase shrink-0">
                            {(order.paymentDetails?.paidAt || order.updatedAt) ? new Date(order.paymentDetails?.paidAt || order.updatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
                         </span>
                      </div>

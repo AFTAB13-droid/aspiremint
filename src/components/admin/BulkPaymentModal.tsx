@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Check } from "lucide-react";
 
 interface BulkPaymentModalProps {
   isOpen: boolean;
@@ -11,7 +11,7 @@ interface BulkPaymentModalProps {
   totalAmount: number;
   onConfirm: (transactionId: string, paidBy: string) => void;
   loading: boolean;
-  payers: { _id: string, name: string }[];
+  payers: { _id: string; name: string; isSelf?: boolean }[];
 }
 
 export function BulkPaymentModal({ 
@@ -24,12 +24,30 @@ export function BulkPaymentModal({
   payers = [] 
 }: BulkPaymentModalProps) {
   const [transactionId, setTransactionId] = useState("");
-  const [paidBy, setPaidBy] = useState("");
+  const [selectedPayers, setSelectedPayers] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setTransactionId("");
+      setSelectedPayers([]);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const togglePayer = (payerName: string) => {
+    setSelectedPayers((prev) =>
+      prev.includes(payerName)
+        ? prev.filter((name) => name !== payerName)
+        : [...prev, payerName]
+    );
+  };
+
+  const formattedPaidBy = selectedPayers.join(" / ");
+
   const handleConfirm = () => {
-    onConfirm(transactionId, paidBy);
+    if (selectedPayers.length === 0) return;
+    onConfirm(transactionId, formattedPaidBy);
   };
 
   return (
@@ -87,14 +105,81 @@ export function BulkPaymentModal({
               </div>
 
               <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5 ml-1">Paid By (Refund Payer)</label>
-                  <CustomDropdown 
-                    options={payers.map(p => p.name)}
-                    value={paidBy}
-                    onChange={setPaidBy}
-                    placeholder="Select Payer"
-                    className="h-16"
-                  />
+                  <div className="flex items-center justify-between mb-2.5 ml-1">
+                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                      Paid By (Select One or Multiple Payers)
+                    </label>
+                    {selectedPayers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPayers([])}
+                        className="text-[10px] font-black text-rose-500 hover:text-rose-600 uppercase tracking-wider"
+                      >
+                        Clear ({selectedPayers.length})
+                      </button>
+                    )}
+                  </div>
+
+                  {payers.length === 0 ? (
+                    <div className="p-4 rounded-[22px] bg-slate-50 border border-slate-100 text-xs font-bold text-slate-400 text-center">
+                      No payers found. Add payers in Manage Payers.
+                    </div>
+                  ) : (
+                    <div className="max-h-52 overflow-y-auto custom-scrollbar rounded-[22px] bg-slate-50 border border-slate-100 p-2.5 space-y-1.5">
+                      {payers.map((payer) => {
+                        const isSelected = selectedPayers.includes(payer.name);
+                        return (
+                          <button
+                            key={payer._id || payer.name}
+                            type="button"
+                            onClick={() => togglePayer(payer.name)}
+                            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition-all border ${
+                              isSelected
+                                ? "bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                                : "bg-white border-slate-100 text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="text-xs md:text-sm font-black tracking-tight truncate">
+                                {payer.name}
+                              </span>
+                              {payer.isSelf && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest shrink-0 ${
+                                    isSelected
+                                      ? "bg-white/20 text-white"
+                                      : "bg-indigo-50 text-indigo-600"
+                                  }`}
+                                >
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              className={`h-5 w-5 rounded-lg flex items-center justify-center shrink-0 transition-all border ${
+                                isSelected
+                                  ? "bg-white text-indigo-600 border-white"
+                                  : "bg-slate-50 border-slate-200 text-transparent"
+                              }`}
+                            >
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {selectedPayers.length > 0 && (
+                    <div className="mt-2.5 px-4 py-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-100">
+                      <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest block mb-0.5">
+                        Display Preview (Email & UI)
+                      </span>
+                      <p className="text-xs font-black text-indigo-900 break-words leading-snug">
+                        {formattedPaidBy}
+                      </p>
+                    </div>
+                  )}
                </div>
            </div>
 
@@ -106,7 +191,7 @@ export function BulkPaymentModal({
                 Abort
               </button>
               <button 
-                disabled={loading || !paidBy}
+                disabled={loading || selectedPayers.length === 0}
                 onClick={handleConfirm}
                 className="w-full md:flex-[2] h-14 md:h-16 bg-indigo-600 text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-indigo-600/30 hover:bg-indigo-700 active:scale-[0.98] transition-all flex items-center justify-center gap-3 disabled:opacity-50"
               >

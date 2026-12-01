@@ -107,7 +107,7 @@ export function OrderTimeline({
               <div className="grid grid-cols-2 gap-3 md:gap-4">
                  <div>
                     <p className="text-[7px] md:text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5 md:mb-1">Paid By</p>
-                    <p className="text-[10px] md:text-[11px] font-black text-white uppercase tracking-tight truncate">
+                    <p className="text-[10px] md:text-[11px] font-black text-white uppercase tracking-tight break-words leading-snug">
                        {paymentDetails?.paidByName || paymentDetails?.paidBy?.name || "System"}
                     </p>
                  </div>
