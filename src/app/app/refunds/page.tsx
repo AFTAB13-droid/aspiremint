@@ -637,7 +637,7 @@ export default function RefundsPage() {
               /* Buyer Mobile Card View matching mockup */
               <div className="space-y-4 px-1 sm:px-0">
               {paginatedOrders.map((order, idx) => {
-                const amount = order.refundDetails?.expectedPayout ?? (order.dealType === "Empty Box" ? (order.amount + (order.lessAmount || 0)) : (order.amount - (order.lessAmount || 0)));
+                const amount = order.refundDetails?.expectedPayout ?? ((Number(order.amount) || 0) + (Number(order.lessAmount) || 0));
                 const brandChar = (order.brandName || "R").charAt(0).toUpperCase();
                 const paidBy = order.paymentDetails?.paidByName || order.mediator?.name || "Admin";
                 const paymentDate = formatOrdinalDate(order.paymentDetails?.paidAt || order.refundDetails?.submittedAt || order.updatedAt);
@@ -780,7 +780,7 @@ export default function RefundsPage() {
               /* Mobile View for ADMIN / MEDIATOR */
               <div className="space-y-4 px-2 pt-0">
             {paginatedOrders.map((order, idx) => {
-               const amount = order.refundDetails?.expectedPayout ?? (order.dealType === "Empty Box" ? (order.amount + (order.lessAmount || 0)) : (order.amount - (order.lessAmount || 0)));
+               const amount = order.refundDetails?.expectedPayout ?? ((Number(order.amount) || 0) + (Number(order.lessAmount) || 0));
                return (
                 <motion.div 
                    layout
@@ -935,7 +935,7 @@ export default function RefundsPage() {
               </thead>
               <tbody className="divide-y divide-slate-50 dark:divide-slate-800/60">
                 {paginatedOrders.map((order, idx) => {
-                  const amount = order.refundDetails?.expectedPayout ?? (order.dealType === "Empty Box" ? (order.amount + (order.lessAmount || 0)) : (order.amount - (order.lessAmount || 0)));
+                  const amount = order.refundDetails?.expectedPayout ?? ((Number(order.amount) || 0) + (Number(order.lessAmount) || 0));
                   return (
                     <motion.tr key={order._id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                       onClick={() => router.push(`/app/orders/${order._id}`)}
@@ -1196,7 +1196,7 @@ export default function RefundsPage() {
         count={selectedIds.length}
         totalAmount={orders
           .filter(o => selectedIds.includes(o._id))
-          .reduce((sum, o) => sum + (o.refundDetails?.expectedPayout ?? (o.dealType === "Empty Box" ? (o.amount + (o.lessAmount || 0)) : (o.amount - (o.lessAmount || 0)))), 0)}
+          .reduce((sum, o) => sum + (o.refundDetails?.expectedPayout ?? ((Number(o.amount) || 0) + (Number(o.lessAmount) || 0))), 0)}
         onConfirm={handleBulkPay}
         loading={isProcessing}
         payers={payers}

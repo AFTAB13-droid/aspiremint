@@ -348,7 +348,7 @@ export function MediationTableView({
             <div className="grid grid-cols-2 gap-4 mb-6 relative z-10 pl-2">
                <div className="flex flex-col gap-2 p-4 bg-[#f8fafc]/50 rounded-[24px] border border-slate-100/60">
                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Refund Amount</span>
-                  <span className="text-[22px] font-black text-slate-900 tracking-tight leading-none uppercase mt-0.5">₹{(order.refundDetails?.expectedPayout || (order.amount - (order.lessAmount || 0))).toLocaleString()}</span>
+                  <span className="text-[22px] font-black text-slate-900 tracking-tight leading-none uppercase mt-0.5">₹{(order.refundDetails?.expectedPayout ?? ((Number(order.amount) || 0) + (Number(order.lessAmount) || 0))).toLocaleString()}</span>
                </div>
                <div className="flex flex-col gap-2 p-4 bg-[#f8fafc]/50 rounded-[24px] border border-slate-100/60 transition-all group-active:bg-white">
                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Reviewer & Buyer</span>

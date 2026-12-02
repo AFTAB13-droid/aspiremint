@@ -159,9 +159,7 @@ export async function GET(req: NextRequest) {
 
       const payout =
         ord.refundDetails?.expectedPayout ??
-        (ord.dealType === "Empty Box"
-          ? (Number(ord.amount) || 0) + (Number(ord.lessAmount) || 0)
-          : (Number(ord.amount) || 0) - (Number(ord.lessAmount) || 0));
+        ((Number(ord.amount) || 0) + (Number(ord.lessAmount) || 0));
 
       return {
         ...ord,
@@ -210,9 +208,7 @@ export async function GET(req: NextRequest) {
 
       const payout =
         o.refundDetails?.expectedPayout ??
-        (o.dealType === "Empty Box"
-          ? (Number(o.amount) || 0) + (Number(o.lessAmount) || 0)
-          : (Number(o.amount) || 0) - (Number(o.lessAmount) || 0));
+        ((Number(o.amount) || 0) + (Number(o.lessAmount) || 0));
 
       totalPayoutLiability += payout;
 

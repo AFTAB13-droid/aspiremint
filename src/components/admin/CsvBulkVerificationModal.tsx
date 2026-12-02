@@ -220,7 +220,7 @@ export function CsvBulkVerificationModal({
     const dataRows = filteredOrders.map(ord => {
       const refundAmt = ord.refundDetails?.expectedPayout !== undefined && ord.refundDetails?.expectedPayout !== null
         ? ord.refundDetails.expectedPayout
-        : (ord.dealType === "Empty Box" ? (ord.amount + (ord.lessAmount || 0)) : (ord.amount - (ord.lessAmount || 0)));
+        : ((Number(ord.amount) || 0) + (Number(ord.lessAmount) || 0));
 
       const buyerPhone = ord.buyer?.mobile || ord.mobile || "N/A";
       const refundSubmittedAt = ord.refundDetails?.submittedAt;

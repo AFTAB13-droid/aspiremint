@@ -168,7 +168,7 @@ export async function POST(req: Request) {
           ifscCode: explicitIfsc || user.paymentDetails?.ifscCode,
           bankName: explicitBank || user.paymentDetails?.bankName,
           accountHolderName: explicitHolder || user.paymentDetails?.accountHolder,
-          expectedPayout: dealType === 'Empty Box' ? ((parsedAmount || 0) + (Number(lessAmount) || 0)) : ((parsedAmount || 0) - (Number(lessAmount) || 0))
+          expectedPayout: (parsedAmount || 0) + (Number(lessAmount) || 0)
         },
         userRemarks: dealDoc.userRemarks || "",
         mediatorRemarks: dealDoc.mediatorRemarks || "",
@@ -242,9 +242,7 @@ export async function POST(req: Request) {
         ? "REVIEW SUBMITTED" 
         : (reviewType || "");
 
-      const refundAmount = dealType === 'Empty Box'
-        ? ((parsedAmount || 0) + (Number(lessAmount) || 0))
-        : ((parsedAmount || 0) - (Number(lessAmount) || 0));
+      const refundAmount = (parsedAmount || 0) + (Number(lessAmount) || 0);
 
       const exchangeProductName = typeof exchangeProduct === 'object' && exchangeProduct !== null 
         ? (exchangeProduct.name || "") 

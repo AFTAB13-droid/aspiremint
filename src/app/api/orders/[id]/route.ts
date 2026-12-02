@@ -569,9 +569,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
           );
 
           const refundPayout = updatedOrder.refundDetails?.expectedPayout ?? 
-            (updatedOrder.dealType === 'Empty Box' 
-              ? ((Number(updatedOrder.amount) || 0) + (Number(updatedOrder.lessAmount) || 0)) 
-              : ((Number(updatedOrder.amount) || 0) - (Number(updatedOrder.lessAmount) || 0)));
+            ((Number(updatedOrder.amount) || 0) + (Number(updatedOrder.lessAmount) || 0));
 
           await pushToGoogleSheet("REFUND", {
             "Timestamp": istTimestamp,
