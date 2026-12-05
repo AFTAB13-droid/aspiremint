@@ -45,6 +45,7 @@ export function CsvBulkVerificationModal({
   const [activeTab, setActiveTab] = useState<"DOWNLOAD" | "UPLOAD">("DOWNLOAD");
 
   // Filters for template download
+  const [brandFilterMode, setBrandFilterMode] = useState<"INCLUDE" | "EXCLUDE">("INCLUDE");
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
   const [brandSearch, setBrandSearch] = useState("");
@@ -99,9 +100,14 @@ export function CsvBulkVerificationModal({
   // Filtered orders matching user criteria for download
   const filteredOrders = useMemo(() => {
     return verifyingOrders.filter(order => {
-      // 1. Brand Filter (multi-select; empty = ALL BRANDS)
-      if (selectedBrands.length > 0 && !selectedBrands.includes(order.brandName)) {
-        return false;
+      // 1. Brand Filter (INCLUDE = only selected; EXCLUDE = All Except selected; empty = ALL BRANDS)
+      if (selectedBrands.length > 0) {
+        if (brandFilterMode === "INCLUDE" && !selectedBrands.includes(order.brandName)) {
+          return false;
+        }
+        if (brandFilterMode === "EXCLUDE" && selectedBrands.includes(order.brandName)) {
+          return false;
+        }
       }
 
       // 2. Date Range Filter - Filter STRICTLY by when Refund Form was submitted in IST (UTC+05:30)
@@ -136,7 +142,7 @@ export function CsvBulkVerificationModal({
 
       return true;
     });
-  }, [verifyingOrders, selectedBrands, startDate, endDate, selectedReviewType, selectedDealType]);
+  }, [verifyingOrders, brandFilterMode, selectedBrands, startDate, endDate, selectedReviewType, selectedDealType]);
 
   // Upload summary counters (unconditional hook execution)
   const stats = useMemo(() => {
@@ -293,9 +299,13 @@ export function CsvBulkVerificationModal({
     const brandSlug =
       selectedBrands.length === 0
         ? "ALL_BRANDS"
-        : selectedBrands.length === 1
-          ? selectedBrands[0].replace(/\s+/g, "_")
-          : `${selectedBrands.length}_BRANDS`;
+        : brandFilterMode === "EXCLUDE"
+          ? selectedBrands.length === 1
+            ? `ALL_EXCEPT_${selectedBrands[0].replace(/\s+/g, "_")}`
+            : `ALL_EXCEPT_${selectedBrands.length}_BRANDS`
+          : selectedBrands.length === 1
+            ? selectedBrands[0].replace(/\s+/g, "_")
+            : `${selectedBrands.length}_BRANDS`;
     const fileName = `AspireMint_Bulk_Verification_${brandSlug}_${dateStr}.csv`;
     link.setAttribute("href", url);
     link.setAttribute("download", fileName);
@@ -657,29 +667,65 @@ export function CsvBulkVerificationModal({
                     <button
                       type="button"
                       onClick={() => setIsBrandDropdownOpen((prev) => !prev)}
-                      className="w-full h-12 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all flex items-center justify-between gap-2"
+                      className={`w-full h-12 px-3.5 bg-white border rounded-xl text-xs font-bold outline-none focus:ring-2 transition-all flex items-center justify-between gap-2 ${
+                        brandFilterMode === "EXCLUDE" && selectedBrands.length > 0
+                          ? "border-rose-300 text-rose-700 focus:ring-rose-500"
+                          : "border-slate-200 text-slate-800 focus:ring-indigo-500"
+                      }`}
                     >
                       <span className="truncate">
                         {selectedBrands.length === 0
-                          ? "ALL BRANDS"
-                          : selectedBrands.length === 1
-                            ? selectedBrands[0]
-                            : `${selectedBrands.length} Brands Selected`}
+                          ? brandFilterMode === "EXCLUDE"
+                            ? "All Except (0 Excluded)"
+                            : "ALL BRANDS"
+                          : brandFilterMode === "EXCLUDE"
+                            ? selectedBrands.length === 1
+                              ? `All Except: ${selectedBrands[0]}`
+                              : `All Except (${selectedBrands.length} Brands)`
+                            : selectedBrands.length === 1
+                              ? selectedBrands[0]
+                              : `${selectedBrands.length} Brands Selected`}
                       </span>
                       <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isBrandDropdownOpen ? "rotate-180" : ""}`} />
                     </button>
 
                     {isBrandDropdownOpen && (
-                      <div className="absolute left-0 top-full mt-1.5 w-full min-w-[240px] bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
-                        {/* Search inside brand dropdown */}
-                        <div className="p-2 border-b border-slate-100 bg-slate-50/80">
+                      <div className="absolute left-0 top-full mt-1.5 w-full min-w-[260px] bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                        {/* Mode Switcher: Include Only vs All Except */}
+                        <div className="p-2 border-b border-slate-100 bg-slate-50/90 space-y-2">
+                          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-xl">
+                            <button
+                              type="button"
+                              onClick={() => setBrandFilterMode("INCLUDE")}
+                              className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+                                brandFilterMode === "INCLUDE"
+                                  ? "bg-white text-indigo-700 shadow-sm"
+                                  : "text-slate-500 hover:text-slate-700"
+                              }`}
+                            >
+                              Include Selected
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBrandFilterMode("EXCLUDE")}
+                              className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+                                brandFilterMode === "EXCLUDE"
+                                  ? "bg-rose-600 text-white shadow-sm"
+                                  : "text-slate-500 hover:text-slate-700"
+                              }`}
+                            >
+                              All Except
+                            </button>
+                          </div>
+
+                          {/* Search inside brand dropdown */}
                           <div className="relative">
                             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                             <input
                               type="text"
                               value={brandSearch}
                               onChange={(e) => setBrandSearch(e.target.value)}
-                              placeholder="Search brand..."
+                              placeholder={brandFilterMode === "EXCLUDE" ? "Search brand to exclude..." : "Search brand..."}
                               className="w-full h-8 pl-8 pr-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500"
                             />
                           </div>
@@ -690,17 +736,20 @@ export function CsvBulkVerificationModal({
                           <button
                             type="button"
                             onClick={() => {
+                              setBrandFilterMode("INCLUDE");
                               setSelectedBrands([]);
                               setIsBrandDropdownOpen(false);
                             }}
                             className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                              selectedBrands.length === 0
+                              brandFilterMode === "INCLUDE" && selectedBrands.length === 0
                                 ? "bg-indigo-50 text-indigo-700"
                                 : "text-slate-700 hover:bg-slate-50"
                             }`}
                           >
                             <span>ALL BRANDS</span>
-                            {selectedBrands.length === 0 && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                            {brandFilterMode === "INCLUDE" && selectedBrands.length === 0 && (
+                              <Check className="w-3.5 h-3.5 text-indigo-600" />
+                            )}
                           </button>
 
                           {filteredBrandOptions.length === 0 ? (
@@ -710,6 +759,7 @@ export function CsvBulkVerificationModal({
                           ) : (
                             filteredBrandOptions.map((b) => {
                               const checked = selectedBrands.includes(b);
+                              const isExclude = brandFilterMode === "EXCLUDE";
                               return (
                                 <button
                                   key={b}
@@ -717,7 +767,9 @@ export function CsvBulkVerificationModal({
                                   onClick={() => toggleBrandSelection(b)}
                                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors text-left ${
                                     checked
-                                      ? "bg-indigo-50 text-indigo-700"
+                                      ? isExclude
+                                        ? "bg-rose-50 text-rose-700"
+                                        : "bg-indigo-50 text-indigo-700"
                                       : "text-slate-700 hover:bg-slate-50"
                                   }`}
                                 >
@@ -725,11 +777,13 @@ export function CsvBulkVerificationModal({
                                   <span
                                     className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
                                       checked
-                                        ? "bg-indigo-600 border-indigo-600 text-white"
+                                        ? isExclude
+                                          ? "bg-rose-600 border-rose-600 text-white"
+                                          : "bg-indigo-600 border-indigo-600 text-white"
                                         : "bg-white border-slate-300"
                                     }`}
                                   >
-                                    {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                                    {checked && (isExclude ? <X className="w-3 h-3 stroke-[3]" /> : <Check className="w-3 h-3 stroke-[3]" />)}
                                   </span>
                                 </button>
                               );
@@ -779,6 +833,7 @@ export function CsvBulkVerificationModal({
                     <button
                       type="button"
                       onClick={() => {
+                        setBrandFilterMode("INCLUDE");
                         setSelectedBrands([]);
                         setBrandSearch("");
                         setStartDate("");
@@ -796,19 +851,23 @@ export function CsvBulkVerificationModal({
                 {/* Selected Brands Chips */}
                 {selectedBrands.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mr-1">
-                      Selected Brands:
+                    <span className={`text-[9px] font-black uppercase tracking-widest mr-1 ${brandFilterMode === "EXCLUDE" ? "text-rose-500" : "text-slate-400"}`}>
+                      {brandFilterMode === "EXCLUDE" ? "Excluded Brands (All Except):" : "Selected Brands:"}
                     </span>
                     {selectedBrands.map((b) => (
                       <span
                         key={b}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold"
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold ${
+                          brandFilterMode === "EXCLUDE"
+                            ? "bg-rose-50 border-rose-200 text-rose-700"
+                            : "bg-indigo-50 border-indigo-200 text-indigo-700"
+                        }`}
                       >
                         <span>{b}</span>
                         <button
                           type="button"
                           onClick={() => toggleBrandSelection(b)}
-                          className="hover:text-indigo-950"
+                          className={brandFilterMode === "EXCLUDE" ? "hover:text-rose-950" : "hover:text-indigo-950"}
                           title={`Remove ${b}`}
                         >
                           <X className="w-3 h-3" />
