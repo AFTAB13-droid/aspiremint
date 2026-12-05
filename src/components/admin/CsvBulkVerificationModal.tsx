@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   FileSpreadsheet, Download, Upload, CheckCircle2, AlertTriangle, 
   X, Filter, Calendar, RefreshCw, AlertCircle, Info, ChevronRight,
-  Check, ArrowRight, ShieldCheck, HelpCircle
+  Check, ArrowRight, ShieldCheck, HelpCircle, ChevronDown, Search
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -45,12 +45,41 @@ export function CsvBulkVerificationModal({
   const [activeTab, setActiveTab] = useState<"DOWNLOAD" | "UPLOAD">("DOWNLOAD");
 
   // Filters for template download
-  const [selectedBrand, setSelectedBrand] = useState("ALL BRANDS");
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
+  const [brandSearch, setBrandSearch] = useState("");
+  const brandDropdownRef = useRef<HTMLDivElement>(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedReviewType, setSelectedReviewType] = useState("ALL");
   const [selectedDealType, setSelectedDealType] = useState("ALL");
   const [showInstructions, setShowInstructions] = useState(true);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (brandDropdownRef.current && !brandDropdownRef.current.contains(e.target as Node)) {
+        setIsBrandDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectableBrands = useMemo(() => {
+    return brands.filter((b) => b && b !== "ALL BRANDS");
+  }, [brands]);
+
+  const filteredBrandOptions = useMemo(() => {
+    const q = brandSearch.trim().toLowerCase();
+    if (!q) return selectableBrands;
+    return selectableBrands.filter((b) => b.toLowerCase().includes(q));
+  }, [selectableBrands, brandSearch]);
+
+  const toggleBrandSelection = (brand: string) => {
+    setSelectedBrands((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
+    );
+  };
 
   // Upload state
   const [file, setFile] = useState<File | null>(null);
@@ -70,8 +99,8 @@ export function CsvBulkVerificationModal({
   // Filtered orders matching user criteria for download
   const filteredOrders = useMemo(() => {
     return verifyingOrders.filter(order => {
-      // 1. Brand Filter
-      if (selectedBrand !== "ALL BRANDS" && order.brandName !== selectedBrand) {
+      // 1. Brand Filter (multi-select; empty = ALL BRANDS)
+      if (selectedBrands.length > 0 && !selectedBrands.includes(order.brandName)) {
         return false;
       }
 
@@ -107,7 +136,7 @@ export function CsvBulkVerificationModal({
 
       return true;
     });
-  }, [verifyingOrders, selectedBrand, startDate, endDate, selectedReviewType, selectedDealType]);
+  }, [verifyingOrders, selectedBrands, startDate, endDate, selectedReviewType, selectedDealType]);
 
   // Upload summary counters (unconditional hook execution)
   const stats = useMemo(() => {
@@ -261,7 +290,13 @@ export function CsvBulkVerificationModal({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     const dateStr = new Date().toISOString().slice(0, 10);
-    const fileName = `AspireMint_Bulk_Verification_${selectedBrand.replace(/\s+/g, '_')}_${dateStr}.csv`;
+    const brandSlug =
+      selectedBrands.length === 0
+        ? "ALL_BRANDS"
+        : selectedBrands.length === 1
+          ? selectedBrands[0].replace(/\s+/g, "_")
+          : `${selectedBrands.length}_BRANDS`;
+    const fileName = `AspireMint_Bulk_Verification_${brandSlug}_${dateStr}.csv`;
     link.setAttribute("href", url);
     link.setAttribute("download", fileName);
     link.style.visibility = "hidden";
@@ -614,20 +649,95 @@ export function CsvBulkVerificationModal({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                  {/* Brand Filter */}
-                  <div className="space-y-1.5">
+                  {/* Brand Multi-Select Filter */}
+                  <div className="space-y-1.5 relative" ref={brandDropdownRef}>
                     <label className="text-[9px] font-black uppercase tracking-widest text-slate-500 ml-1">
-                      Brand
+                      Brand (Multi-Select)
                     </label>
-                    <select
-                      value={selectedBrand}
-                      onChange={(e) => setSelectedBrand(e.target.value)}
-                      className="w-full h-12 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                    <button
+                      type="button"
+                      onClick={() => setIsBrandDropdownOpen((prev) => !prev)}
+                      className="w-full h-12 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all flex items-center justify-between gap-2"
                     >
-                      {brands.map((b) => (
-                        <option key={b} value={b}>{b}</option>
-                      ))}
-                    </select>
+                      <span className="truncate">
+                        {selectedBrands.length === 0
+                          ? "ALL BRANDS"
+                          : selectedBrands.length === 1
+                            ? selectedBrands[0]
+                            : `${selectedBrands.length} Brands Selected`}
+                      </span>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isBrandDropdownOpen ? "rotate-180" : ""}`} />
+                    </button>
+
+                    {isBrandDropdownOpen && (
+                      <div className="absolute left-0 top-full mt-1.5 w-full min-w-[240px] bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                        {/* Search inside brand dropdown */}
+                        <div className="p-2 border-b border-slate-100 bg-slate-50/80">
+                          <div className="relative">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={brandSearch}
+                              onChange={(e) => setBrandSearch(e.target.value)}
+                              placeholder="Search brand..."
+                              className="w-full h-8 pl-8 pr-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+                          {/* ALL BRANDS option */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedBrands([]);
+                              setIsBrandDropdownOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                              selectedBrands.length === 0
+                                ? "bg-indigo-50 text-indigo-700"
+                                : "text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            <span>ALL BRANDS</span>
+                            {selectedBrands.length === 0 && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                          </button>
+
+                          {filteredBrandOptions.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-3 font-medium">
+                              No brands match &ldquo;{brandSearch}&rdquo;
+                            </p>
+                          ) : (
+                            filteredBrandOptions.map((b) => {
+                              const checked = selectedBrands.includes(b);
+                              return (
+                                <button
+                                  key={b}
+                                  type="button"
+                                  onClick={() => toggleBrandSelection(b)}
+                                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors text-left ${
+                                    checked
+                                      ? "bg-indigo-50 text-indigo-700"
+                                      : "text-slate-700 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  <span className="truncate pr-2">{b}</span>
+                                  <span
+                                    className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                                      checked
+                                        ? "bg-indigo-600 border-indigo-600 text-white"
+                                        : "bg-white border-slate-300"
+                                    }`}
+                                  >
+                                    {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                                  </span>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Review Type Filter */}
@@ -669,7 +779,8 @@ export function CsvBulkVerificationModal({
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedBrand("ALL BRANDS");
+                        setSelectedBrands([]);
+                        setBrandSearch("");
                         setStartDate("");
                         setEndDate("");
                         setSelectedReviewType("ALL");
@@ -681,6 +792,31 @@ export function CsvBulkVerificationModal({
                     </button>
                   </div>
                 </div>
+
+                {/* Selected Brands Chips */}
+                {selectedBrands.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mr-1">
+                      Selected Brands:
+                    </span>
+                    {selectedBrands.map((b) => (
+                      <span
+                        key={b}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold"
+                      >
+                        <span>{b}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggleBrandSelection(b)}
+                          className="hover:text-indigo-950"
+                          title={`Remove ${b}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {/* Date Duration Filter */}
                 <div className="space-y-1.5 pt-2">
