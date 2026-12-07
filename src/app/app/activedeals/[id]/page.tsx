@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { isAskJuhiDeal, isMissingProductLink, getJuhiWhatsAppUrl, getJuhiProductLinkRequestUrl } from "@/utils/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 
 export default function SingleDealDetailPage() {
   const params = useParams();
@@ -467,7 +468,7 @@ export default function SingleDealDetailPage() {
 
             {/* Quick Status Badges Row */}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className={`px-3 py-1 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-sm ${
                   deal.marketplace === 'Amazon' ? "bg-orange-50 text-orange-600 border border-orange-100" :
                   deal.marketplace === 'Flipkart' ? "bg-blue-50 text-blue-600 border border-blue-100" :
@@ -484,6 +485,16 @@ export default function SingleDealDetailPage() {
                 }`}>
                   {deal.dealType}
                 </span>
+
+                {(() => {
+                  const ebInfo = getEmptyBoxPayoutInfo(deal.dealType, deal.emptyBoxPayoutType);
+                  if (!ebInfo) return null;
+                  return (
+                    <span className={`px-3 py-1 rounded-xl text-[9px] font-black uppercase tracking-wider border ${ebInfo.badgeClass}`}>
+                      {ebInfo.label}
+                    </span>
+                  );
+                })()}
               </div>
 
               {deal.createdAt && (

@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { MobileActiveDeals } from "@/components/user/MobileActiveDeals";
 import { isAskJuhiDeal, isMissingProductLink, getJuhiWhatsAppUrl, getJuhiProductLinkRequestUrl } from "@/utils/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 
 interface ActiveDealsTableProps {
   deals: any[];
@@ -486,13 +487,22 @@ export function ActiveDealsTable({
                     }`}>
                       {deal.marketplace || 'N/A'}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                        <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ${deal.dealType === 'Original' ? "bg-emerald-50 text-emerald-600 border-emerald-100" : deal.dealType === 'Exchange' ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-indigo-50 text-indigo-600 border-indigo-100"}`}>
                           {deal.dealType}
                        </span>
                        <span className="text-slate-200 opacity-50">•</span>
                        <span className="text-[8px] font-black text-indigo-400/70 uppercase tracking-widest">{deal.reviewType === "SUBMITTED" ? "REVIEW SUBMITTED" : deal.reviewType}</span>
                     </div>
+                    {(() => {
+                      const ebInfo = getEmptyBoxPayoutInfo(deal.dealType, deal.emptyBoxPayoutType);
+                      if (!ebInfo) return null;
+                      return (
+                        <span className={`inline-block w-fit px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                          {ebInfo.shortLabel}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </td>
                 <td className="px-6 py-6 text-center">
@@ -1084,7 +1094,11 @@ export function ActiveDealsTable({
                         <label className="text-[9px] font-black uppercase text-indigo-400 tracking-widest pl-1 leading-none">Deal Protocol / Type</label>
                         <select 
                           value={dealToEdit?.dealType || "Original"}
-                          onChange={(e) => setDealToEdit({ ...dealToEdit, dealType: e.target.value })}
+                          onChange={(e) => setDealToEdit({
+                            ...dealToEdit,
+                            dealType: e.target.value,
+                            emptyBoxPayoutType: e.target.value === "Empty Box" ? (dealToEdit?.emptyBoxPayoutType || "NONE") : "NONE"
+                          })}
                           className="w-full h-11 bg-slate-50 dark:bg-[#111827] border-2 border-slate-200 dark:border-slate-700 rounded-xl px-4 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-[#162035] transition-all cursor-pointer shadow-inner"
                         >
                           <option value="Original">Original</option>
@@ -1092,6 +1106,21 @@ export function ActiveDealsTable({
                           <option value="Exchange">Exchange</option>
                         </select>
                       </div>
+
+                      {dealToEdit?.dealType === "Empty Box" && (
+                        <div className="sm:col-span-2 space-y-1.5">
+                          <label className="text-[9px] font-black uppercase text-indigo-400 tracking-widest pl-1 leading-none">Empty Box Payout Option (Optional)</label>
+                          <select
+                            value={dealToEdit?.emptyBoxPayoutType || "NONE"}
+                            onChange={(e) => setDealToEdit({ ...dealToEdit, emptyBoxPayoutType: e.target.value })}
+                            className="w-full h-11 bg-slate-50 dark:bg-[#111827] border-2 border-slate-200 dark:border-slate-700 rounded-xl px-4 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-[#162035] transition-all cursor-pointer shadow-inner"
+                          >
+                            <option value="NONE">None</option>
+                            <option value="TOGETHER">Order Amount &amp; Commission Together</option>
+                            <option value="SEPARATE">Order Amount Earlier &amp; Commission Later</option>
+                          </select>
+                        </div>
+                      )}
 
                       <div className="space-y-1.5">
                         <label className="text-[9px] font-black uppercase text-slate-400 tracking-widest pl-1 leading-none">Marketplace Link</label>
@@ -1192,6 +1221,7 @@ export function ActiveDealsTable({
                   <button 
                     onClick={() => handleEdit({
                       dealType: dealToEdit.dealType || "Original",
+                      emptyBoxPayoutType: dealToEdit.dealType === "Empty Box" ? (dealToEdit.emptyBoxPayoutType || "NONE") : "NONE",
                       reviewSlots: parseInt(dealToEdit.reviewSlots as any) || 0,
                       ratingSlots: parseInt(dealToEdit.ratingSlots as any) || 0,
                       onlyOrderSlots: parseInt(dealToEdit.onlyOrderSlots as any) || 0,

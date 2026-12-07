@@ -12,6 +12,7 @@ interface MediationTableViewProps {
 }
 
 import { EditAmountModal } from "../common/EditAmountModal";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 import toast from "react-hot-toast";
 
 export function MediationTableView({ 
@@ -216,6 +217,15 @@ export function MediationTableView({
                       <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1.5 block px-2.5 py-0.5 bg-slate-50/50 rounded-md w-fit border border-slate-100/50">
                         {order.brandName || "DEAL"} - {order.productCode || "N/A"}
                       </span>
+                      {(() => {
+                        const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                        if (!ebInfo) return null;
+                        return (
+                          <span className={`mt-1 inline-block w-fit px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                            {ebInfo.shortLabel}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </td>
                   <td className="px-6 py-4 border-b border-slate-50">
@@ -339,6 +349,15 @@ export function MediationTableView({
                     {order.userOrderId || order.aspireOrderId}
                   </h3>
                   <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest mt-1">Order Pointer</p>
+                  {(() => {
+                    const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                    if (!ebInfo) return null;
+                    return (
+                      <span className={`inline-block w-fit px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                        {ebInfo.shortLabel}
+                      </span>
+                    );
+                  })()}
                </div>
                <div className={`px-3.5 py-1.5 rounded-full border text-[8px] font-black uppercase tracking-[0.1em] shadow-sm whitespace-nowrap ${getStatusStyle(order.status)}`}>
                   {order.status.replace(/_/g, " ")}

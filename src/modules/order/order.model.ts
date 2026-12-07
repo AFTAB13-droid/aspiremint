@@ -31,6 +31,7 @@ export interface IOrder extends Document {
   amount: number;
   reviewType: string; // New: Review, Rating, Order
   dealType: string;   // Original, Empty Box, Exchange
+  emptyBoxPayoutType?: "TOGETHER" | "SEPARATE" | "NONE";
   exchangeProduct?: {
     name: string;
     image: string;
@@ -121,6 +122,7 @@ const OrderSchema = new Schema<IOrder>(
     amount: { type: Number, required: true },
     reviewType: { type: String },
     dealType: { type: String },
+    emptyBoxPayoutType: { type: String, enum: ["TOGETHER", "SEPARATE", "NONE"], default: "NONE" },
     exchangeProduct: {
       name: { type: String },
       image: { type: String }

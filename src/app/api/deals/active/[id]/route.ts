@@ -183,6 +183,17 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     // Handle Granular Stock Updates
     let finalBody: any = { ...body };
 
+    const effectiveDealType = body.dealType !== undefined ? body.dealType : oldDeal.dealType;
+    if (body.emptyBoxPayoutType !== undefined || body.dealType !== undefined) {
+      if (effectiveDealType === "Empty Box") {
+        const candidate = body.emptyBoxPayoutType !== undefined ? body.emptyBoxPayoutType : oldDeal.emptyBoxPayoutType;
+        finalBody.emptyBoxPayoutType =
+          candidate === "TOGETHER" || candidate === "SEPARATE" ? candidate : "NONE";
+      } else {
+        finalBody.emptyBoxPayoutType = "NONE";
+      }
+    }
+
     if (body.commission !== undefined) {
       finalBody.commission = parsePayoutValue(body.commission);
     }

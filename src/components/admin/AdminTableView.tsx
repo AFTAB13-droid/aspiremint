@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { CustomDropdown } from "../ui/CustomDropdown";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 import formatDate from "@/utils/formatDate";
 import toast from "react-hot-toast";
 import { IMarketplace } from "@/modules/brand/marketplace.model";
@@ -578,13 +579,22 @@ export function AdminTableView({ orders, onViewDetails, activeTab }: AdminTableV
                       <span className="text-[13px] font-black text-slate-900 tracking-tight leading-tight uppercase">
                         {order.merchantOrderId || order.userOrderId || order.aspireOrderId}
                       </span>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex flex-wrap items-center gap-2 mt-1">
                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block px-2 py-0.5 bg-slate-50 rounded-md w-fit border border-slate-100/50">
                            Code: {order.productCode || "N/A"}
                          </span>
                          <span className="text-[9px] font-black text-indigo-500 uppercase tracking-widest">
                            {order.brandName || "DEAL"}
                          </span>
+                         {(() => {
+                           const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                           if (!ebInfo) return null;
+                           return (
+                             <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                               {ebInfo.shortLabel}
+                             </span>
+                           );
+                         })()}
                       </div>
                     </div>
                   </td>

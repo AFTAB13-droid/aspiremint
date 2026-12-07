@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EditAmountModal } from "@/components/common/EditAmountModal";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 
 export default function OrderDetailsPage() {
   const { data: session } = useSession();
@@ -294,6 +295,15 @@ export default function OrderDetailsPage() {
                    <div>
                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Deal Type</p>
                       <p className="text-lg font-black text-slate-900 mt-1 uppercase tracking-tight">{order.dealType || "Standard"}</p>
+                      {(() => {
+                        const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                        if (!ebInfo) return null;
+                        return (
+                          <span className={`inline-block mt-1.5 px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider border ${ebInfo.badgeClass}`}>
+                            {ebInfo.label}
+                          </span>
+                        );
+                      })()}
                    </div>
                    <div>
                       <div className="relative group/edit">
@@ -721,9 +731,20 @@ export default function OrderDetailsPage() {
 
           {/* Details Card */}
           <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
-            <div className="p-6 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-6 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Deal Blueprint</h4>
-              <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-[9px] font-black uppercase tracking-widest">{order.dealType || "Standard"}</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-[9px] font-black uppercase tracking-widest">{order.dealType || "Standard"}</span>
+                {(() => {
+                  const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                  if (!ebInfo) return null;
+                  return (
+                    <span className={`px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-wider border ${ebInfo.badgeClass}`}>
+                      {ebInfo.shortLabel}
+                    </span>
+                  );
+                })()}
+              </div>
             </div>
             <div className="p-8 space-y-6">
               {[

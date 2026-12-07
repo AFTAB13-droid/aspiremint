@@ -155,6 +155,12 @@ export async function POST(req: Request) {
         amount: parsedAmount,
         reviewType,
         dealType,
+        emptyBoxPayoutType:
+          dealType === "Empty Box"
+            ? (dealDoc.emptyBoxPayoutType === "TOGETHER" || dealDoc.emptyBoxPayoutType === "SEPARATE"
+                ? dealDoc.emptyBoxPayoutType
+                : "NONE")
+            : "NONE",
         exchangeProduct,
         lessAmount: lessAmount !== undefined && lessAmount !== "" ? Number(lessAmount) : 0,
         mediator: finalMediatorId,

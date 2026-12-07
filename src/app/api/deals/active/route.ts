@@ -129,6 +129,7 @@ export async function POST(req: Request) {
       onlyOrderSlots,
       submittedSlots,
       dealType, 
+      emptyBoxPayoutType,
       reviewType, 
       assignedMediators, 
       juhiCommission,
@@ -222,6 +223,10 @@ export async function POST(req: Request) {
       submittedSlots: subSlots,
       remainingSubmitted: subSlots,
       dealType,
+      emptyBoxPayoutType:
+        dealType === "Empty Box" && (emptyBoxPayoutType === "TOGETHER" || emptyBoxPayoutType === "SEPARATE")
+          ? emptyBoxPayoutType
+          : "NONE",
       reviewType,
       assignedMediators: parsedAssignedMediators,
       juhiCommission: parsedJuhi,

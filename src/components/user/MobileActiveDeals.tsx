@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { isAskJuhiDeal, isMissingProductLink, getJuhiWhatsAppUrl, getJuhiProductLinkRequestUrl } from "@/utils/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 
 interface MobileActiveDealsProps {
   deals: any[];
@@ -501,6 +502,17 @@ export function MobileActiveDeals({
                     <span className="text-slate-200 dark:text-slate-700 opacity-50">•</span>
                     <span className="text-[8px] font-black text-indigo-400/70 uppercase tracking-widest">{deal.reviewType === "SUBMITTED" ? "REVIEW SUBMITTED" : deal.reviewType}</span>
                   </div>
+                  {(() => {
+                    const ebInfo = getEmptyBoxPayoutInfo(deal.dealType, deal.emptyBoxPayoutType);
+                    if (!ebInfo) return null;
+                    return (
+                      <div className="mt-1.5">
+                        <span className={`inline-block px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                          {ebInfo.shortLabel}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

@@ -23,6 +23,7 @@ export interface IActiveDeal extends Document {
   remainingSubmitted: number;
 
   dealType: "Original" | "Empty Box" | "Exchange";
+  emptyBoxPayoutType?: "TOGETHER" | "SEPARATE" | "NONE";
   reviewType: string;
   assignedMediators: {
     mediatorId: mongoose.Types.ObjectId;
@@ -66,6 +67,7 @@ const ActiveDealSchema = new Schema<IActiveDeal>(
     remainingSubmitted: { type: Number, default: 0 },
 
     dealType: { type: String, enum: ["Original", "Empty Box", "Exchange"], required: true },
+    emptyBoxPayoutType: { type: String, enum: ["TOGETHER", "SEPARATE", "NONE"], default: "NONE" },
     reviewType: { type: String, required: true },
     assignedMediators: [
       {

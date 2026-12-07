@@ -42,6 +42,7 @@ export const DealCreationForm: React.FC<Props> = ({ onCreated }) => {
     onlyOrderSlots: number;
     submittedSlots: number;
     dealType: string;
+    emptyBoxPayoutType: "TOGETHER" | "SEPARATE" | "NONE";
     reviewType: string;
     commission: number | string;
     juhiCommission: number | string;
@@ -60,6 +61,7 @@ export const DealCreationForm: React.FC<Props> = ({ onCreated }) => {
     onlyOrderSlots: 0,
     submittedSlots: 0,
     dealType: "Original",
+    emptyBoxPayoutType: "NONE",
     reviewType: "REVIEW",
     commission: "N/A",
     juhiCommission: "N/A",
@@ -169,6 +171,7 @@ export const DealCreationForm: React.FC<Props> = ({ onCreated }) => {
         onlyOrderSlots: formData.onlyOrderSlots,
         submittedSlots: formData.submittedSlots,
         dealType: formData.dealType,
+        emptyBoxPayoutType: formData.dealType === "Empty Box" ? formData.emptyBoxPayoutType : "NONE",
         reviewType: formData.reviewType,
         commission: "N/A",
         juhiCommission: formData.juhiCommission,
@@ -434,10 +437,48 @@ export const DealCreationForm: React.FC<Props> = ({ onCreated }) => {
                 <CustomDropdown 
                    options={["Original", "Empty Box", "Exchange"]} 
                    value={formData.dealType} 
-                   onChange={(v) => setFormData({...formData, dealType: v})} 
+                   onChange={(v) => setFormData({
+                     ...formData,
+                     dealType: v,
+                     emptyBoxPayoutType: v === "Empty Box" ? formData.emptyBoxPayoutType : "NONE"
+                   })} 
                    className="h-[60px] border-slate-200 bg-white" 
                 />
               </div>
+
+              {formData.dealType === "Empty Box" && (
+                <div className="md:col-span-3 space-y-2 p-5 rounded-2xl bg-indigo-50/50 border border-indigo-100">
+                  <label className="text-[11px] font-black uppercase tracking-widest text-indigo-950 pl-1 block">
+                    Empty Box Payout Option <span className="text-slate-400 font-bold">(Optional)</span>
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    {[
+                      { id: "TOGETHER" as const, label: "Order Amount & Commission Together" },
+                      { id: "SEPARATE" as const, label: "Order Amount Earlier & Commission Later" },
+                      { id: "NONE" as const, label: "None" },
+                    ].map((opt) => {
+                      const active = formData.emptyBoxPayoutType === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setFormData({ ...formData, emptyBoxPayoutType: opt.id })}
+                          className={`px-4 py-3.5 rounded-xl border text-left text-xs font-black transition-all flex items-center justify-between gap-2 ${
+                            active
+                              ? "bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                              : "bg-white border-slate-200 text-slate-700 hover:border-indigo-300"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {active && (
+                            <span className="w-2 h-2 rounded-full bg-white shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="md:col-span-2">
                 <div className="space-y-2">
                   <label className="text-[11px] font-black uppercase tracking-widest text-indigo-950 pl-1">User Remarks (Visibility: User Only)</label>

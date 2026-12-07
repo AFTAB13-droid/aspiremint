@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { CustomDropdown } from "../ui/CustomDropdown";
+import { getEmptyBoxPayoutInfo } from "@/utils/emptyBoxPayout";
 
 interface UserTableViewProps {
   orders: any[];
@@ -456,6 +457,15 @@ export function UserTableView({ orders, onRefund, onViewDetails, onNewOrder, ref
                       <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1 block px-2 py-0.5 bg-slate-50 rounded-md w-fit">
                         {order.brandName || "DEAL"} - {order.productCode || "N/A"}
                       </span>
+                      {(() => {
+                        const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                        if (!ebInfo) return null;
+                        return (
+                          <span className={`mt-1 inline-block w-fit px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                            {ebInfo.shortLabel}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </td>
                   <td className="px-6 py-3.5 border-b border-slate-50">
@@ -610,6 +620,15 @@ export function UserTableView({ orders, onRefund, onViewDetails, onNewOrder, ref
                   <span className="text-[12px] font-black text-slate-900 dark:text-white mt-1 uppercase leading-tight">
                     {order.brandName || "DEAL"} - {order.productCode || "N/A"}
                   </span>
+                  {(() => {
+                    const ebInfo = getEmptyBoxPayoutInfo(order.dealType, order.emptyBoxPayoutType);
+                    if (!ebInfo) return null;
+                    return (
+                      <span className={`mt-1.5 inline-block w-fit px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-tight border ${ebInfo.badgeClass}`}>
+                        {ebInfo.shortLabel}
+                      </span>
+                    );
+                  })()}
                </div>
             </div>
 
