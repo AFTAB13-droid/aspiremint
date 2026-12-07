@@ -609,10 +609,22 @@ CURRENT USER CONTEXT:
       : null;
 
     let estRefundDateStr = "Pending Refund Form Submission (25–30 days after review verification)";
+    let isRefundDelayed = false;
     if (actualRefundSubmittedDate) {
       const estRefundDate = new Date(actualRefundSubmittedDate);
       estRefundDate.setDate(estRefundDate.getDate() + 25); // Typically 25-30 days campaign cycle per FAQ
       estRefundDateStr = formatDate(estRefundDate.toISOString());
+      const expectedEnd = new Date(estRefundDate);
+      expectedEnd.setHours(23, 59, 59, 999);
+      if (
+        !isRefunded &&
+        order.status !== OrderStatus.REFUND_REJECTED &&
+        order.status !== OrderStatus.CANCELLED &&
+        order.status !== OrderStatus.INVALIDATED &&
+        Date.now() > expectedEnd.getTime()
+      ) {
+        isRefundDelayed = true;
+      }
     }
 
     const payerName =
@@ -651,6 +663,7 @@ CURRENT USER CONTEXT:
       isFormSubmitted: isRefundFormSubmitted,
       isRefundFormSubmitted,
       expectedRefundDate: estRefundDateStr,
+      isRefundDelayed,
       rejectionReason: (order as any).refundDetails?.rejectionNote || (order as any).cancellationReason || null,
       payoutUtr: (order as any).paymentDetails?.transactionId || null,
       paidAt: (order as any).paymentDetails?.paidAt ? formatDate(new Date((order as any).paymentDetails.paidAt).toISOString()) : null,

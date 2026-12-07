@@ -354,6 +354,7 @@ export const sendRefundReminderEmail = async (
     : ((orderData.amount || 0) + (Number(orderData.lessAmount) || 0));
 
   const details = [
+    { label: "Name", value: name || "Valued Shopper" },
     { label: "Order ID", value: orderData.userOrderId || orderData.aspireOrderId || "N/A" },
     { label: "Brand", value: orderData.brandName || "N/A" },
     { label: "Product", value: orderData.reviewName || orderData.productCode || "N/A" },
@@ -405,17 +406,17 @@ export const sendRefundReminderEmail = async (
     `;
   } else {
     // 20 Days (Default)
-    headerTitle = "Action Required: 20 Days Passed for Refund";
-    headerColor = "#ffc107";
-    headerTextColor = "#000000";
-    subject = `⚠️ Urgent (Day 20): Only 5 Days Left to Fill Refund Form for Order #${orderIdDisplay}`;
+    headerTitle = "Action Required: Fill Refund Form or Refund Will Be Rejected";
+    headerColor = "#dc3545";
+    headerTextColor = "#ffffff";
+    subject = `⚠️ Urgent (Day 20): Fill Refund Form for Order #${orderIdDisplay} or Refund Will Be Rejected`;
     buttonText = "👉 Fill Refund Form Now";
     bannerHtml = `
-      <div style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 14px 18px; margin: 15px 0; border-radius: 4px;">
-        <strong style="color: #856404; font-size: 15px;">⏳ Urgent Notice: Only 5 Days Left!</strong><br>
-        <span style="color: #664d03; font-size: 13px;">
-          It has been 20 days since your order form was filled, and you have not submitted your refund form yet. 
-          You have <b>only 5 days left</b> before the claim window closes. Please fill and submit your refund form immediately to receive your cashback!
+      <div style="background-color: #fff3cd; border-left: 4px solid #dc3545; padding: 14px 18px; margin: 15px 0; border-radius: 4px;">
+        <strong style="color: #842029; font-size: 15px;">⚠️ Urgent Notice: 20 Days Passed – Fill Refund Form Now!</strong><br>
+        <span style="color: #58151c; font-size: 13px;">
+          Dear <b>${name}</b>, it has been <b>20 days</b> since your Order Form was filled for Order <b>#${orderIdDisplay}</b>, and you still have not filled your Refund Form.<br><br>
+          <b>Please fill and submit your Refund Form immediately, otherwise your refund will be rejected.</b>
         </span>
       </div>
     `;

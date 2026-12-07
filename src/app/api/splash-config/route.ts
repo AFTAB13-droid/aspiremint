@@ -6,8 +6,8 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_CONFIG = {
   activeOption: "option1",
-  soundEnabled: true,
-  duration: 2500,
+  soundEnabled: false,
+  duration: 2400,
 };
 
 export async function GET() {

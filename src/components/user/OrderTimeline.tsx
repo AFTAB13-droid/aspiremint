@@ -45,11 +45,27 @@ export function OrderTimeline({
     });
   };
 
-  const getExpectedDate = () => {
-    if (!refundSubmittedAt) return "TBD";
+  const expectedDateObj = React.useMemo(() => {
+    if (!refundSubmittedAt) return null;
     const d = new Date(refundSubmittedAt);
+    if (isNaN(d.getTime())) return null;
     d.setDate(d.getDate() + 25);
-    return d.toLocaleDateString("en-GB", { day: '2-digit', month: 'short', year: 'numeric' });
+    return d;
+  }, [refundSubmittedAt]);
+
+  const isRefundDelayed = React.useMemo(() => {
+    if (!expectedDateObj) return false;
+    if (["COMPLETED", "REFUNDED", "CANCELLED", "INVALIDATED", "REFUND_REJECTED"].includes(status)) {
+      return false;
+    }
+    const expectedEnd = new Date(expectedDateObj);
+    expectedEnd.setHours(23, 59, 59, 999);
+    return Date.now() > expectedEnd.getTime();
+  }, [expectedDateObj, status]);
+
+  const getExpectedDate = () => {
+    if (!expectedDateObj) return "TBD";
+    return expectedDateObj.toLocaleDateString("en-GB", { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const steps: TimelineStep[] = [
@@ -76,6 +92,28 @@ export function OrderTimeline({
       isCompleted: ["REFUND_APPROVED", "APPROVED", "COMPLETED", "REFUNDED", "REFUND_REJECTED"].includes(status),
       isActive: status === "REFUND_FORM_SUBMITTED" || status === "UNDER_VERIFICATION",
       timestamp: (["REFUND_APPROVED", "APPROVED", "COMPLETED", "REFUNDED", "REFUND_REJECTED"].includes(status)) ? formatDate(updatedAt) : undefined,
+      meta: ((status === "REFUND_FORM_SUBMITTED" || status === "UNDER_VERIFICATION") && refundSubmittedAt) ? (
+        <div className="mt-3 md:mt-4 p-4 md:p-5 bg-amber-50 rounded-2xl md:rounded-[24px] border border-amber-100 shadow-sm relative overflow-hidden">
+          <div className="flex flex-col justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              </div>
+              <div>
+                <span className="text-[9px] md:text-[10px] font-black text-amber-600 uppercase tracking-widest block">Expected Payout Date</span>
+                <span className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-tight">
+                  {getExpectedDate()}
+                  {isRefundDelayed && (
+                    <span className="text-rose-600 font-bold normal-case tracking-normal ml-1.5">
+                      (refund delayed due to some issues. payment will be processed soon. contact support for further help)
+                    </span>
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : undefined,
     },
     {
       id: "approval",
@@ -138,7 +176,14 @@ export function OrderTimeline({
                  </div>
                  <div>
                    <span className="text-[9px] md:text-[10px] font-black text-amber-600 uppercase tracking-widest block">Expected Payout Date</span>
-                   <span className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-tight">{getExpectedDate()}</span>
+                   <span className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-tight">
+                     {getExpectedDate()}
+                     {isRefundDelayed && (
+                       <span className="text-rose-600 font-bold normal-case tracking-normal ml-1.5">
+                         (refund delayed due to some issues. payment will be processed soon. contact support for further help)
+                       </span>
+                     )}
+                   </span>
                  </div>
               </div>
               <div className="pt-3 border-t border-amber-200/50">

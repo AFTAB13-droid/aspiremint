@@ -615,6 +615,11 @@ export default function SanaChatWidget() {
                                           <span className="block text-slate-400">Expected Refund:</span>
                                           <span className="font-bold text-indigo-600 dark:text-indigo-400">
                                             {card.data.expectedRefundDate}
+                                            {card.data.isRefundDelayed && (
+                                              <span className="text-rose-600 dark:text-rose-400 font-bold ml-1">
+                                                (refund delayed due to some issues. payment will be processed soon. contact support for further help)
+                                              </span>
+                                            )}
                                           </span>
                                         </div>
                                       </div>
