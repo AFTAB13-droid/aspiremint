@@ -940,9 +940,7 @@ export default function RefundsPage() {
                           ? "Actions"
                           : activeTab === "APPROVED"
                             ? "Authorization"
-                            : activeTab === "PAID"
-                              ? "Paid By"
-                              : "Rejection Detail"}
+                            : "Rejection Detail"}
                       </th>
                     </tr>
                   </thead>
@@ -1123,10 +1121,6 @@ export default function RefundsPage() {
                                 </>
                               ) : activeTab === "APPROVED" ? (
                                 <span className="text-[11px] font-black text-emerald-600 uppercase">Authorized</span>
-                              ) : activeTab === "PAID" ? (
-                                <span className="text-[11px] font-black text-emerald-600 uppercase">
-                                  {order.paymentDetails?.paidByName || order.mediator?.name || "System"}
-                                </span>
                               ) : (
                                 <span className="text-[11px] font-bold text-rose-600 max-w-[160px] truncate inline-block" title={order.refundDetails?.rejectionNote}>
                                   {order.refundDetails?.rejectionNote || "Rejected"}
