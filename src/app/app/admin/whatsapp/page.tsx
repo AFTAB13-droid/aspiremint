@@ -16,6 +16,7 @@ import {
   KeyRound,
   Clock,
   Activity,
+  LogOut,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -56,6 +57,7 @@ export default function AdminWhatsAppPage() {
   });
   const [loading, setLoading] = useState(true);
   const [flushing, setFlushing] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
 
   // 8-Digit Pairing State
   const [pairPhone, setPairPhone] = useState("");
@@ -127,6 +129,32 @@ export default function AdminWhatsAppPage() {
       toast.error(err?.message || "Network error requesting pairing code");
     } finally {
       setPairing(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!confirm("Disconnect the current WhatsApp number? You can immediately pair another number with a new 8-digit code.")) {
+      return;
+    }
+    setDisconnecting(true);
+    try {
+      const res = await fetch("/api/admin/whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setPairingCode(null);
+        toast.success("Number disconnected! You can now pair a new number.");
+        fetchStatus(false);
+      } else {
+        toast.error(json.message || "Failed to disconnect number");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Network error disconnecting");
+    } finally {
+      setDisconnecting(false);
     }
   };
 
@@ -265,10 +293,21 @@ export default function AdminWhatsAppPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-500">
           <div className="px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">
             Provider: <span className="font-black text-slate-900 dark:text-white">{data.provider || "NONE"}</span>
           </div>
+          {isConnected && (
+            <button
+              type="button"
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+              className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-400 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{disconnecting ? "Disconnecting..." : "Disconnect / Switch Number"}</span>
+            </button>
+          )}
         </div>
       </motion.div>
 

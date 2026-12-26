@@ -109,6 +109,27 @@ export async function POST(req: Request) {
       return NextResponse.json(json, { status: res.ok ? 200 : res.status });
     }
 
+    if (action === "logout") {
+      const config = getServiceConfig();
+      if (config.provider !== "OPENWA" || !config.openwaBaseUrl || !config.openwaApiKey) {
+        return NextResponse.json(
+          { success: false, message: "OpenWA gateway is not configured." },
+          { status: 400 }
+        );
+      }
+
+      const res = await fetch(`${config.openwaBaseUrl}/api/logout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": config.openwaApiKey,
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+      const json = await res.json().catch(() => ({}));
+      return NextResponse.json(json, { status: res.ok ? 200 : res.status });
+    }
+
     if (action === "flush-queue") {
       const result = await flushWhatsAppQueue(25);
       const queue = await getQueueStats();
