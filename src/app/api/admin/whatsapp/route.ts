@@ -150,6 +150,42 @@ export async function POST(req: Request) {
         );
       }
 
+      const config = getServiceConfig();
+      if (config.provider === "OPENWA" && config.openwaBaseUrl && config.openwaApiKey) {
+        const cleanDigits = String(toPhone).replace(/\D/g, "");
+        const formatted = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+        try {
+          const directRes = await fetch(`${config.openwaBaseUrl}/api/send-direct`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-key": config.openwaApiKey,
+            },
+            body: JSON.stringify({ phone: formatted, message }),
+            signal: AbortSignal.timeout(12000),
+          });
+          const directJson = await directRes.json().catch(() => ({}));
+          if (directRes.ok && directJson?.success) {
+            return NextResponse.json({
+              success: true,
+              messageId: directJson.messageId || "DELIVERED",
+            });
+          }
+          // Fallback to /api/enqueue if /api/send-direct isn't deployed yet on Render
+          if (directRes.status !== 404) {
+            return NextResponse.json({
+              success: false,
+              error: directJson?.message || `Gateway error (${directRes.status})`,
+            });
+          }
+        } catch (err: any) {
+          return NextResponse.json({
+            success: false,
+            error: err?.message || "Gateway timeout during test send",
+          });
+        }
+      }
+
       const sendResult = await sendWhatsAppMessage(toPhone, message, "Admin Test", {
         skipQueueFallback: true,
       });
