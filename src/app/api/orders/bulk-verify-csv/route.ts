@@ -205,10 +205,13 @@ export async function POST(req: Request) {
       }
     }
 
-    // 4. Dispatch Email Notifications in Concurrent Batches of 15
+    // 4. Dispatch Email & WhatsApp Notifications in Concurrent Batches of 15
     const emailTasks: Array<{
       email: string;
+      phone?: string;
       name: string;
+      orderDbId: string;
+      brandName?: string;
       displayOrderId: string;
       status: OrderStatus;
       amount: number;
@@ -224,10 +227,13 @@ export async function POST(req: Request) {
         const refundAmt = order.refundDetails?.expectedPayout || order.amount || 0;
         const displayOrderId = order.userOrderId || order.aspireOrderId;
 
-        if (recipientEmail) {
+        if (recipientEmail || buyer?.mobile) {
           emailTasks.push({
-            email: recipientEmail,
+            email: recipientEmail || '',
+            phone: buyer?.mobile,
             name: recipientName,
+            orderDbId: order._id.toString(),
+            brandName: order.brandName,
             displayOrderId,
             status: OrderStatus.REFUND_APPROVED,
             amount: refundAmt
@@ -243,10 +249,13 @@ export async function POST(req: Request) {
       const refundAmt = orderDoc.refundDetails?.expectedPayout || orderDoc.amount || 0;
       const displayOrderId = orderDoc.userOrderId || orderDoc.aspireOrderId;
 
-      if (recipientEmail) {
+      if (recipientEmail || buyer?.mobile) {
         emailTasks.push({
-          email: recipientEmail,
+          email: recipientEmail || '',
+          phone: buyer?.mobile,
           name: recipientName,
+          orderDbId: orderDoc._id.toString(),
+          brandName: orderDoc.brandName,
           displayOrderId,
           status: OrderStatus.REFUND_REJECTED,
           amount: refundAmt,
@@ -255,21 +264,46 @@ export async function POST(req: Request) {
       }
     });
 
-    // Run batch dispatch with delay to ensure smooth ZeptoMail throughput
+    // Run batch dispatch with delay to ensure smooth ZeptoMail & OpenWA throughput
     if (emailTasks.length > 0) {
+      const { sendWhatsAppRefundApproved, sendWhatsAppRefundRejected, safeDispatchWhatsApp } = await import('@/services/whatsappService');
       try {
         await dispatchInBatches(emailTasks, 15, async (task) => {
-          try {
-            await sendOrderStatusEmail(
-              task.email,
-              task.name,
-              task.displayOrderId,
-              task.status,
-              task.amount,
-              task.reason
+          if (task.email) {
+            try {
+              await sendOrderStatusEmail(
+                task.email,
+                task.name,
+                task.displayOrderId,
+                task.status,
+                task.amount,
+                task.reason
+              );
+            } catch (mailErr) {
+              console.error(`[Bulk Verify CSV] Email dispatch failed for order ${task.displayOrderId}:`, mailErr);
+            }
+          }
+          if (task.phone) {
+            const orderUrl = `https://deals.aspiremint.in/app/orders/${task.orderDbId}`;
+            await safeDispatchWhatsApp(() =>
+              task.status === OrderStatus.REFUND_REJECTED
+                ? sendWhatsAppRefundRejected({
+                    phone: task.phone!,
+                    buyerName: task.name,
+                    orderId: task.displayOrderId,
+                    brandName: task.brandName,
+                    reason: task.reason,
+                    orderUrl,
+                  })
+                : sendWhatsAppRefundApproved({
+                    phone: task.phone!,
+                    buyerName: task.name,
+                    orderId: task.displayOrderId,
+                    brandName: task.brandName,
+                    amount: task.amount,
+                    orderUrl,
+                  })
             );
-          } catch (mailErr) {
-            console.error(`[Bulk Verify CSV] Email dispatch failed for order ${task.displayOrderId}:`, mailErr);
           }
         }, 50);
       } catch (batchErr) {

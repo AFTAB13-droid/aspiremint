@@ -47,7 +47,7 @@ export async function POST(req: Request) {
         query.mediator = session.user.id;
       }
 
-      const order = await Order.findOne(query).populate('buyer', 'name email');
+      const order = await Order.findOne(query).populate('buyer', 'name email mobile');
       if (!order) continue;
 
       const actorName = role === 'SUBADMIN' ? `SubAdmin ${session.user.name}` : session.user.name;
@@ -129,6 +129,23 @@ export async function POST(req: Request) {
           } catch (eErr) {
             console.error('CSV Bulk pay email error:', eErr);
           }
+        }
+
+        if (buyer?.mobile) {
+          const { sendWhatsAppRefundPaid, safeDispatchWhatsApp } = await import('@/services/whatsappService');
+          await safeDispatchWhatsApp(() =>
+            sendWhatsAppRefundPaid({
+              phone: buyer.mobile,
+              buyerName: recipientName,
+              orderId: order.userOrderId || order.aspireOrderId,
+              brandName: order.brandName,
+              productCode: order.productCode,
+              amount: finalAmt,
+              paidByName: finalPayerName,
+              transactionId: finalTransactionId,
+              orderUrl: `https://deals.aspiremint.in/app/orders/${order._id}`,
+            })
+          );
         }
       }
 

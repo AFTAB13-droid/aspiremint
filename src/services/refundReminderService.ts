@@ -52,6 +52,26 @@ export async function checkAndSendRefundReminders(force = false) {
       // 1. Send Milestone Reminder Email
       await sendRefundReminderEmail(recipientEmail, recipientName, order, milestone);
 
+      // 1b. Send WhatsApp Reminder (Non-blocking background queue)
+      if (buyer?.mobile) {
+        const refundAmt =
+          order.refundDetails?.expectedPayout !== undefined && order.refundDetails?.expectedPayout !== null
+            ? order.refundDetails.expectedPayout
+            : (order.amount || 0) + (Number(order.lessAmount) || 0);
+        const { sendWhatsAppReminder, safeDispatchWhatsApp } = await import("@/services/whatsappService");
+        await safeDispatchWhatsApp(() =>
+          sendWhatsAppReminder({
+            phone: buyer.mobile,
+            buyerName: recipientName,
+            orderId: orderIdDisplay,
+            brandName: order.brandName,
+            amount: refundAmt,
+            milestoneDay: milestone,
+            refundUrl: `https://deals.aspiremint.in/app/refunds/fill/${order._id}`,
+          })
+        );
+      }
+
       // 2. Dispatch In-App Notification
       const buyerId = buyer?._id?.toString() || buyer?.toString() || order.buyer?.toString();
       if (buyerId) {
@@ -140,7 +160,7 @@ export async function checkAndSendRefundReminders(force = false) {
     createdAt: { $lte: twentyFiveDaysAgo },
     refundReminder25Sent: { $ne: true }
   })
-    .populate("buyer", "name email")
+    .populate("buyer", "name email mobile")
     .limit(30);
 
   results.checked += pending25.length;
@@ -155,7 +175,7 @@ export async function checkAndSendRefundReminders(force = false) {
     refundReminder20Sent: { $ne: true },
     refundReminder25Sent: { $ne: true }
   })
-    .populate("buyer", "name email")
+    .populate("buyer", "name email mobile")
     .limit(30);
 
   results.checked += pending20.length;
@@ -171,7 +191,7 @@ export async function checkAndSendRefundReminders(force = false) {
     refundReminder20Sent: { $ne: true },
     refundReminder25Sent: { $ne: true }
   })
-    .populate("buyer", "name email")
+    .populate("buyer", "name email mobile")
     .limit(30);
 
   results.checked += pending15.length;

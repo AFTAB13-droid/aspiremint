@@ -298,6 +298,25 @@ export async function POST(req: Request) {
           .catch(err => console.error("Order Creation Email Error:", err))
       );
 
+      // 3b. WhatsApp (Non-blocking background queue, never delays/fails order creation)
+      if (user.mobile) {
+        externalTasks.push(
+          import("@/services/whatsappService").then(({ sendWhatsAppOrderCreated, safeDispatchWhatsApp }) =>
+            safeDispatchWhatsApp(() =>
+              sendWhatsAppOrderCreated({
+                phone: user.mobile,
+                buyerName: user.name || "Customer",
+                orderId: newOrder.userOrderId || newOrder.aspireOrderId,
+                brandName,
+                productCode,
+                amount: parsedAmount,
+                orderUrl: `https://deals.aspiremint.in/app/orders/${newOrder._id}`,
+              })
+            )
+          )
+        );
+      }
+
       // 4. Cache Invalidation
       externalTasks.push(
         invalidateDealsCache().catch(err => console.error("Cache invalidation error:", err))

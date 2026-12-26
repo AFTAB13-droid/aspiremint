@@ -4,7 +4,10 @@
  */
 
 interface WhatsAppServiceConfig {
-  provider: 'GREEN_API' | 'AISENSY' | 'META_CLOUD' | 'NONE';
+  provider: 'OPENWA' | 'GREEN_API' | 'AISENSY' | 'META_CLOUD' | 'NONE';
+  // Self-Hosted OpenWA-OTP Gateway (Free 24x7 Cloud / Hugging Face Space)
+  openwaBaseUrl?: string;
+  openwaApiKey?: string;
   // Green-API credentials
   greenApiIdInstance?: string;
   greenApiTokenInstance?: string;
@@ -19,7 +22,19 @@ interface WhatsAppServiceConfig {
 }
 
 export function getServiceConfig(): WhatsAppServiceConfig {
-  // Priority 1: Green-API Cloud Gateway (Non-Meta, 100% Serverless, Zero verification roadblocks)
+  // Priority 1: Self-Hosted OpenWA Gateway (100% Free, Non-Blocking Queue)
+  const openwaBaseUrl = process.env.OPENWA_BASE_URL?.trim().replace(/\/+$/, '');
+  const openwaApiKey = process.env.OPENWA_API_KEY?.trim();
+
+  if (openwaBaseUrl && openwaApiKey) {
+    return {
+      provider: 'OPENWA',
+      openwaBaseUrl,
+      openwaApiKey,
+    };
+  }
+
+  // Priority 2: Green-API Cloud Gateway (Non-Meta, 100% Serverless, Zero verification roadblocks)
   const greenApiId = process.env.GREEN_API_ID_INSTANCE?.trim();
   const greenApiToken = process.env.GREEN_API_TOKEN_INSTANCE?.trim();
   const greenApiUrl =
@@ -134,7 +149,7 @@ export function isAutomatedAlertsEnabled(): boolean {
 export async function getWhatsAppConfigStatus(): Promise<{
   configured: boolean;
   status: 'CONNECTED' | 'NOT_CONFIGURED' | 'AUTH_ERROR' | 'NOT_AUTHORIZED';
-  provider?: 'GREEN_API' | 'AISENSY' | 'META_CLOUD';
+  provider?: 'OPENWA' | 'GREEN_API' | 'AISENSY' | 'META_CLOUD';
   phoneNumberId?: string;
   displayPhoneNumber?: string;
   verifiedName?: string;
@@ -150,11 +165,43 @@ export async function getWhatsAppConfigStatus(): Promise<{
       configured: false,
       status: 'NOT_CONFIGURED',
       automatedAlertsEnabled: isAutomatedAlertsEnabled(),
-      error: 'Missing WhatsApp credentials (GREEN_API_ID_INSTANCE, AISENSY_API_KEY, or Meta WHATSAPP_ACCESS_TOKEN) in environment variables.',
+      error: 'Missing WhatsApp credentials (OPENWA_BASE_URL + OPENWA_API_KEY, GREEN_API_ID_INSTANCE, AISENSY_API_KEY, or Meta WHATSAPP_ACCESS_TOKEN) in environment variables.',
     };
   }
 
-  // Provider 1: Green-API Cloud Gateway (Non-Meta, 100% Serverless)
+  // Provider 1: Self-Hosted OpenWA Gateway
+  if (config.provider === 'OPENWA') {
+    try {
+      const statusRes = await fetch(`${config.openwaBaseUrl}/api/status`, {
+        headers: { 'x-api-key': config.openwaApiKey! },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(3000),
+      });
+      const statusData = await statusRes.json();
+      const connected = Boolean(statusRes.ok && statusData?.connected);
+
+      return {
+        configured: true,
+        status: connected ? 'CONNECTED' : 'NOT_AUTHORIZED',
+        provider: 'OPENWA',
+        displayPhoneNumber: statusData?.phone ? `+${statusData.phone}` : undefined,
+        verifiedName: 'AspireMint (OpenWA Free Gateway)',
+        qualityRating: connected ? '24x7 Queue Active' : 'Awaiting 8-Digit Pairing',
+        automatedAlertsEnabled: isAutomatedAlertsEnabled(),
+        error: connected ? undefined : (statusData?.message || 'WhatsApp not paired yet'),
+      };
+    } catch (err: any) {
+      return {
+        configured: true,
+        status: 'NOT_AUTHORIZED',
+        provider: 'OPENWA',
+        automatedAlertsEnabled: isAutomatedAlertsEnabled(),
+        error: err?.message || 'OpenWA gateway unreachable',
+      };
+    }
+  }
+
+  // Provider 2: Green-API Cloud Gateway (Non-Meta, 100% Serverless)
   if (config.provider === 'GREEN_API') {
     try {
       const stateRes = await fetch(
@@ -296,14 +343,15 @@ export async function getWhatsAppConfigStatus(): Promise<{
 export async function sendWhatsAppMessage(
   toPhone: string,
   message: string,
-  userName = 'Customer'
+  userName = 'Customer',
+  options?: { skipQueueFallback?: boolean; eventType?: string; orderId?: string }
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
     const config = getServiceConfig();
     if (config.provider === 'NONE') {
       return {
         success: false,
-        error: 'WhatsApp is not configured. Please add GREEN_API_ID_INSTANCE or AISENSY_API_KEY in environment variables.',
+        error: 'WhatsApp is not configured. Please add OPENWA_BASE_URL + OPENWA_API_KEY, GREEN_API_ID_INSTANCE, or AISENSY_API_KEY in environment variables.',
       };
     }
 
@@ -312,7 +360,45 @@ export async function sendWhatsAppMessage(
       return { success: false, error: `Invalid recipient phone number: "${toPhone}".` };
     }
 
-    // Provider 1: Green-API Cloud Gateway (Zero Meta Restrictions, Native Multi-line formatting)
+    // Provider 1: Self-Hosted OpenWA Gateway (Instant Non-Blocking Enqueue, 2.5s timeout)
+    if (config.provider === 'OPENWA') {
+      try {
+        const res = await fetch(`${config.openwaBaseUrl}/api/enqueue`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': config.openwaApiKey!,
+          },
+          body: JSON.stringify({
+            phone: cleanTo,
+            message,
+            userName,
+          }),
+          signal: AbortSignal.timeout(2500),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.success) {
+          return { success: true, messageId: data.jobId || 'QUEUED' };
+        }
+
+        const errMsg = data?.message || `OpenWA Gateway Error (${res.status})`;
+        if (!options?.skipQueueFallback) {
+          await saveToWhatsAppQueue(cleanTo, userName, message, options?.eventType || 'ORDER_ALERT', options?.orderId, errMsg);
+          return { success: true, messageId: 'SAVED_TO_RETRY_QUEUE' };
+        }
+        return { success: false, error: errMsg };
+      } catch (fetchErr: any) {
+        const errMsg = fetchErr?.message || 'OpenWA gateway unreachable';
+        if (!options?.skipQueueFallback) {
+          await saveToWhatsAppQueue(cleanTo, userName, message, options?.eventType || 'ORDER_ALERT', options?.orderId, errMsg);
+          return { success: true, messageId: 'SAVED_TO_RETRY_QUEUE' };
+        }
+        return { success: false, error: errMsg };
+      }
+    }
+
+    // Provider 2: Green-API Cloud Gateway (Zero Meta Restrictions, Native Multi-line formatting)
     if (config.provider === 'GREEN_API') {
       const chatId = `${cleanTo}@c.us`;
 
@@ -647,8 +733,8 @@ export async function sendWhatsAppReminder(params: {
   let text = `It has been 15 days since you logged Order *#${orderId}*${brand}.`;
 
   if (milestoneDay === 20) {
-    header = '⏳ *AspireMint - Urgent: 5 Days Left!*';
-    text = `It has been 20 days since you logged Order *#${orderId}*${brand}. You have only 5 days remaining before the claim window closes.`;
+    header = '⏳ *AspireMint - Urgent: Fill Refund Form or Refund Will Be Rejected!*';
+    text = `It has been 20 days since you logged Order *#${orderId}*${brand} and your Refund Form is still pending. Please fill and submit your Refund Form immediately, otherwise your refund will be rejected.`;
   } else if (milestoneDay === 25) {
     header = '🚨 *AspireMint - Final Notice: Refund Pending!*';
     text = `It has been 25 days since you logged Order *#${orderId}*${brand}. This is your final call before the cashback window expires.`;
@@ -663,4 +749,122 @@ Your cashback refund of *${formattedAmount}* is waiting! Submit your refund form
 👉 *Submit Refund Form:* ${url}`;
 
   return sendWhatsAppMessage(phone, message, buyerName);
+}
+
+export async function sendWhatsAppOrderCancelled(params: {
+  phone: string;
+  buyerName: string;
+  orderId: string;
+  brandName?: string;
+  productCode?: string;
+  reason?: string;
+  isInvalidated?: boolean;
+  orderUrl?: string;
+}) {
+  const { phone, buyerName, orderId, brandName, productCode, reason, isInvalidated, orderUrl } = params;
+  if (!phone) return null;
+
+  if (!isAutomatedAlertsEnabled()) {
+    console.log(`[WhatsApp Alert PAUSED - Test Mode]: sendWhatsAppOrderCancelled skipped for ${phone}`);
+    return { success: true, messageId: 'PAUSED_TEST_MODE', paused: true };
+  }
+
+  const brand = brandName ? ` (${brandName}${productCode ? ` - ${productCode}` : ''})` : '';
+  const url = orderUrl || `https://deals.aspiremint.in/app/orders/${orderId}`;
+  const title = isInvalidated ? '❌ *AspireMint - Order Invalidated*' : '❌ *AspireMint - Order Cancelled*';
+  const reasonLine = reason ? `\n• *Reason:* ${reason}` : '';
+
+  const message = `${title}
+
+Hi *${buyerName}*,
+Your order *#${orderId}*${brand} has been ${isInvalidated ? 'invalidated' : 'cancelled'}.${reasonLine}
+
+If you believe this was a mistake or need assistance, please contact support on the portal.
+👉 *View Orders:* ${url}`;
+
+  return sendWhatsAppMessage(phone, message, buyerName, {
+    eventType: isInvalidated ? 'ORDER_INVALIDATED' : 'ORDER_CANCELLED',
+    orderId,
+  });
+}
+
+async function saveToWhatsAppQueue(
+  phone: string,
+  buyerName: string,
+  message: string,
+  eventType: string,
+  orderId?: string,
+  lastError?: string
+) {
+  try {
+    const connectToDatabase = (await import('@/lib/db')).default;
+    const { WhatsAppQueue } = await import('@/modules/whatsapp/whatsappQueue.model');
+    await connectToDatabase();
+    await WhatsAppQueue.create({
+      phone,
+      buyerName,
+      message,
+      eventType,
+      orderId,
+      status: 'PENDING',
+      attempts: 1,
+      lastError,
+    });
+  } catch (err) {
+    console.error('[WhatsAppQueue Save Error]:', err);
+  }
+}
+
+export async function flushWhatsAppQueue(limit = 15): Promise<{ processed: number; sent: number; failed: number }> {
+  const config = getServiceConfig();
+  if (config.provider === 'NONE' || !isAutomatedAlertsEnabled()) {
+    return { processed: 0, sent: 0, failed: 0 };
+  }
+
+  try {
+    const connectToDatabase = (await import('@/lib/db')).default;
+    const { WhatsAppQueue } = await import('@/modules/whatsapp/whatsappQueue.model');
+    await connectToDatabase();
+
+    const pendingJobs = await WhatsAppQueue.find({
+      status: 'PENDING',
+      attempts: { $lt: 5 },
+    })
+      .sort({ createdAt: 1 })
+      .limit(limit);
+
+    if (pendingJobs.length === 0) {
+      return { processed: 0, sent: 0, failed: 0 };
+    }
+
+    let sent = 0;
+    let failed = 0;
+
+    for (const job of pendingJobs) {
+      const res = await sendWhatsAppMessage(job.phone, job.message, job.buyerName, {
+        skipQueueFallback: true,
+      });
+
+      if (res.success) {
+        job.status = 'SENT';
+        job.sentAt = new Date();
+        job.lastError = undefined;
+        await job.save();
+        sent++;
+      } else {
+        job.attempts += 1;
+        job.lastError = res.error;
+        if (job.attempts >= 5) {
+          job.status = 'FAILED';
+        }
+        await job.save();
+        failed++;
+      }
+    }
+
+    return { processed: pendingJobs.length, sent, failed };
+  } catch (err) {
+    console.error('[WhatsAppQueue Flush Error]:', err);
+    return { processed: 0, sent: 0, failed: 0 };
+  }
 }

@@ -91,7 +91,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     mongoSession.startTransaction();
 
     try {
-      const order = await Order.findById(params.id).populate("buyer", "name email").populate("mediator", "name systemDisplayName").session(mongoSession);
+      const order = await Order.findById(params.id).populate("buyer", "name email mobile").populate("mediator", "name systemDisplayName").session(mongoSession);
       if (!order) throw new Error('Order not found');
 
       // 1. State Guard Verification
@@ -147,6 +147,24 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
            
            await mongoSession.commitTransaction();
            mongoSession.endSession();
+
+           const invBuyer: any = order.buyer;
+           if (invBuyer?.mobile) {
+             import("@/services/whatsappService").then(({ sendWhatsAppOrderCancelled, safeDispatchWhatsApp }) =>
+               safeDispatchWhatsApp(() =>
+                 sendWhatsAppOrderCancelled({
+                   phone: invBuyer.mobile,
+                   buyerName: invBuyer?.name || order.reviewName || "Customer",
+                   orderId: order.userOrderId || order.aspireOrderId,
+                   brandName: order.brandName,
+                   productCode: order.productCode,
+                   reason,
+                   isInvalidated: true,
+                   orderUrl: `https://deals.aspiremint.in/app/orders`,
+                 })
+               )
+             );
+           }
 
            return NextResponse.json({ 
               success: true, 
@@ -684,6 +702,51 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
               console.error("Status Update Email Error:", mailErr);
            }
          }
+
+         if (buyer?.mobile) {
+           const displayOrdId = updatedOrder.userOrderId || order.userOrderId || order.aspireOrderId;
+           const refundAmt = updatedOrder.refundDetails?.expectedPayout || order.amount;
+           const orderUrl = `https://deals.aspiremint.in/app/orders/${updatedOrder._id}`;
+           import("@/services/whatsappService").then(({ sendWhatsAppRefundApproved, sendWhatsAppRefundRejected, safeDispatchWhatsApp }) =>
+             safeDispatchWhatsApp(() =>
+               status === OrderStatus.REFUND_REJECTED
+                 ? sendWhatsAppRefundRejected({
+                     phone: buyer.mobile,
+                     buyerName: recipientName,
+                     orderId: displayOrdId,
+                     brandName: updatedOrder.brandName || order.brandName,
+                     reason: body["refundDetails.rejectionNote"] || "Verification failed",
+                     orderUrl,
+                   })
+                 : sendWhatsAppRefundApproved({
+                     phone: buyer.mobile,
+                     buyerName: recipientName,
+                     orderId: displayOrdId,
+                     brandName: updatedOrder.brandName || order.brandName,
+                     amount: refundAmt,
+                     orderUrl,
+                   })
+             )
+           );
+         }
+      }
+
+      if (status === OrderStatus.CANCELLED && buyer?.mobile) {
+         const displayOrdId = updatedOrder.userOrderId || order.userOrderId || order.aspireOrderId;
+         import("@/services/whatsappService").then(({ sendWhatsAppOrderCancelled, safeDispatchWhatsApp }) =>
+           safeDispatchWhatsApp(() =>
+             sendWhatsAppOrderCancelled({
+               phone: buyer.mobile,
+               buyerName: recipientName,
+               orderId: displayOrdId,
+               brandName: updatedOrder.brandName || order.brandName,
+               productCode: updatedOrder.productCode || order.productCode,
+               reason: cancellationReason || body["refundDetails.rejectionNote"],
+               isInvalidated: false,
+               orderUrl: `https://deals.aspiremint.in/app/orders/${updatedOrder._id}`,
+             })
+           )
+         );
       }
 
       if (status === OrderStatus.COMPLETED) {
@@ -711,6 +774,25 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
             } catch (mailErr) {
                console.error("Payment Receipt Email Error:", mailErr);
             }
+         }
+
+         if (buyer?.mobile) {
+            const displayOrdId = updatedOrder.userOrderId || order.userOrderId || order.aspireOrderId;
+            import("@/services/whatsappService").then(({ sendWhatsAppRefundPaid, safeDispatchWhatsApp }) =>
+              safeDispatchWhatsApp(() =>
+                sendWhatsAppRefundPaid({
+                  phone: buyer.mobile,
+                  buyerName: recipientName,
+                  orderId: displayOrdId,
+                  brandName: updatedOrder.brandName || order.brandName,
+                  productCode: updatedOrder.productCode || order.productCode,
+                  amount: refundAmt,
+                  paidByName: payerName,
+                  transactionId: updatedOrder.paymentDetails?.transactionId,
+                  orderUrl: `https://deals.aspiremint.in/app/orders/${updatedOrder._id}`,
+                })
+              )
+            );
          }
       }
 
