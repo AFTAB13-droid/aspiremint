@@ -26,7 +26,7 @@ export default function DashboardLayout({
   React.useEffect(() => {
     (window as any).setMobileOpen = setMobileOpen;
 
-    const fetchThemeAndProfile = async () => {
+    const fetchTheme = async () => {
       try {
         let globalTheme = "";
         const res = await fetch("/api/config/banner");
@@ -37,22 +37,35 @@ export default function DashboardLayout({
             globalTheme = `theme-${config.template.toLowerCase()}`;
           }
         }
+        setThemeClass(globalTheme);
+      } catch (err) {
+        console.error("Failed to fetch global theme:", err);
+      }
+    };
+    fetchTheme();
 
+    window.addEventListener("REFRESH_BANNER_THEME", fetchTheme);
+    return () => {
+      window.removeEventListener("REFRESH_BANNER_THEME", fetchTheme);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (status !== "authenticated") return;
+
+    const fetchProfile = async () => {
+      try {
         const profileRes = await fetch("/api/user/profile");
         const profileJson = await profileRes.json();
         if (profileJson.success && profileJson.data) {
           setProfileData(profileJson.data);
         }
-        setThemeClass(globalTheme);
       } catch (err) {
-        console.error("Failed to fetch global theme or profile:", err);
+        console.error("Failed to fetch profile:", err);
       }
     };
-    fetchThemeAndProfile();
+    fetchProfile();
 
-    const handleRefresh = () => {
-      fetchThemeAndProfile();
-    };
     const handleAvatarUpdate = (e: any) => {
       const updatedAvatar = e.detail?.avatar;
       if (updatedAvatar) {
@@ -62,18 +75,16 @@ export default function DashboardLayout({
           profileImage: updatedAvatar
         }));
       }
-      fetchThemeAndProfile();
+      fetchProfile();
     };
 
-    window.addEventListener("FCM_REFRESH_DATA", handleRefresh);
-    window.addEventListener("REFRESH_BANNER_THEME", handleRefresh);
+    window.addEventListener("FCM_REFRESH_DATA", fetchProfile);
     window.addEventListener("PROFILE_AVATAR_UPDATED", handleAvatarUpdate);
     return () => {
-      window.removeEventListener("FCM_REFRESH_DATA", handleRefresh);
-      window.removeEventListener("REFRESH_BANNER_THEME", handleRefresh);
+      window.removeEventListener("FCM_REFRESH_DATA", fetchProfile);
       window.removeEventListener("PROFILE_AVATAR_UPDATED", handleAvatarUpdate);
     };
-  }, []);
+  }, [status]);
 
   const isGuestRoute = pathname === "/app/review-finder";
 

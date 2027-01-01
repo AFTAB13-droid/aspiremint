@@ -1,7 +1,7 @@
 /**
- * Client-Side Instant Flipkart Review Proof Canvas Generator
- * Renders authentic Flipkart desktop review proof directly in the browser DOM Canvas.
- * Zero server load, zero timeout, 100% resilient image rendering.
+ * Client-Side Instant 1920x1080 Flipkart Review Proof Canvas Generator
+ * Matches authentic Flipkart desktop layout + full-width bottom "AspireMint ✓ Verified" watermark bar.
+ * Zero overlapping text/photos, CORS-proof image loading via cache-busted fetch + proxy fallback.
  */
 
 export interface ReviewProofData {
@@ -11,11 +11,15 @@ export interface ReviewProofData {
   reviewText: string;
   reviewDate: string;
   helpfulCount?: number | string;
+  dislikesCount?: number | string;
+  verified?: boolean;
+  images?: string[];
   productTitle: string;
   productImageUrl: string;
   price?: number | string;
   mrp?: number | string;
   discount?: string;
+  fAssured?: boolean;
 }
 
 export async function generateFlipkartProofBlob(
@@ -26,87 +30,87 @@ export async function generateFlipkartProofBlob(
   }
 
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 675;
+  canvas.width = 1920;
+  canvas.height = 1080;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("Could not initialize 2D canvas context");
   }
 
-  // 1. Fill base background (#f1f3f6)
-  ctx.fillStyle = "#f1f3f6";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const fontBase =
+    'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-  // 2. Official Flipkart Top Blue Navbar (#2874f0, height 56px)
+  // 1. White Canvas Base
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 1920, 1080);
+
+  // 2. Top Official Flipkart Blue Navbar (y: 0..58)
   ctx.fillStyle = "#2874f0";
-  ctx.fillRect(0, 0, canvas.width, 56);
+  ctx.fillRect(0, 0, 1920, 58);
 
   // Flipkart Logo + Explore Plus
   ctx.fillStyle = "#ffffff";
-  ctx.font = "italic 900 20px sans-serif";
-  ctx.fillText("Flipkart", 60, 32);
+  ctx.font = `italic 900 22px ${fontBase}`;
+  ctx.fillText("Flipkart", 260, 31);
 
-  ctx.font = "italic 700 11px sans-serif";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("Explore", 60, 47);
+  ctx.font = `italic 600 11.5px ${fontBase}`;
+  ctx.fillStyle = "#f0f0f0";
+  ctx.fillText("Explore", 260, 47);
   ctx.fillStyle = "#ffe500";
-  ctx.fillText("Plus ★", 104, 47);
+  ctx.font = `italic 700 11.5px ${fontBase}`;
+  ctx.fillText("Plus", 304, 47);
+  drawStar(ctx, 334, 43, 4.5, "#ffe500");
 
-  // Search Bar (width: 480px, height: 36px, y: 10px)
-  const searchX = 220;
+  // Search Bar
+  const searchX = 400;
+  const searchW = 620;
   ctx.fillStyle = "#ffffff";
-  roundRect(ctx, searchX, 10, 480, 36, 2);
+  roundRect(ctx, searchX, 10, searchW, 38, 2);
   ctx.fill();
 
   ctx.fillStyle = "#878787";
-  ctx.font = "400 13px sans-serif";
-  ctx.fillText("Search for products, brands and more", searchX + 16, 33);
+  ctx.font = `400 14.5px ${fontBase}`;
+  ctx.fillText("Search for products, brands and more", searchX + 18, 34);
 
-  // Search magnifying glass icon
   ctx.strokeStyle = "#2874f0";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.arc(searchX + 454, 26, 6, 0, Math.PI * 2);
+  ctx.arc(searchX + searchW - 26, 27, 6.5, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(searchX + 458, 30);
-  ctx.lineTo(searchX + 464, 36);
+  ctx.moveTo(searchX + searchW - 21, 32);
+  ctx.lineTo(searchX + searchW - 14, 39);
   ctx.stroke();
 
   // Top Nav Right Links
-  // Login Button (width: 100px, height: 32px)
   ctx.fillStyle = "#ffffff";
-  roundRect(ctx, 740, 12, 100, 32, 2);
+  roundRect(ctx, 1080, 13, 128, 32, 2);
   ctx.fill();
   ctx.fillStyle = "#2874f0";
-  ctx.font = "700 14px sans-serif";
+  ctx.font = `700 14.5px ${fontBase}`;
   ctx.textAlign = "center";
-  ctx.fillText("Login", 790, 33);
+  ctx.fillText("Login", 1144, 34);
   ctx.textAlign = "left";
 
-  // Become a Seller
   ctx.fillStyle = "#ffffff";
-  ctx.font = "600 13px sans-serif";
-  ctx.fillText("Become a Seller", 865, 33);
+  ctx.font = `600 14.5px ${fontBase}`;
+  ctx.fillText("Become a Seller", 1244, 34);
+  ctx.fillText("More ⌄", 1404, 34);
+  drawCartIcon(ctx, 1498, 22, "#ffffff");
+  ctx.fillText("Cart", 1522, 34);
 
-  // More
-  ctx.fillText("More ⌄", 995, 33);
-
-  // Cart
-  ctx.fillText("🛒 Cart", 1075, 33);
-
-  // 3. Subheader Categories Row (height: 38px, y: 56)
+  // 3. Subheader Categories Row (y: 58..100)
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 56, canvas.width, 38);
+  ctx.fillRect(0, 58, 1920, 42);
   ctx.strokeStyle = "#e0e0e0";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(0, 94);
-  ctx.lineTo(canvas.width, 94);
+  ctx.moveTo(0, 100);
+  ctx.lineTo(1920, 100);
   ctx.stroke();
 
   ctx.fillStyle = "#212121";
-  ctx.font = "500 12px sans-serif";
+  ctx.font = `600 13.5px ${fontBase}`;
   const categories = [
     "Electronics ⌄",
     "TVs & Appliances ⌄",
@@ -118,225 +122,327 @@ export async function generateFlipkartProofBlob(
     "Flights",
     "Offer Zone",
   ];
-  let catX = 60;
+  let catX = 110;
   for (const cat of categories) {
-    ctx.fillText(cat, catX, 80);
-    catX += 118;
+    ctx.fillText(cat, catX, 84);
+    catX += cat.length > 16 ? 215 : cat.length > 11 ? 185 : 158;
   }
 
-  // 4. Main White Desktop Card (x: 60, y: 106, width: 1080, height: 490)
-  const cardX = 60;
-  const cardY = 106;
-  const cardW = 1080;
-  const cardH = 490;
+  // 4. Main White Desktop Content Area (y: 100..770)
+  const contentY = 100;
+  const footerY = 770;
+  const colDividerX = 485;
 
-  ctx.fillStyle = "#ffffff";
-  roundRect(ctx, cardX, cardY, cardW, cardH, 2);
-  ctx.fill();
-  ctx.strokeStyle = "#e8e8e8";
-  ctx.stroke();
-
-  // Vertical Divider between Product (left) and Review (right)
-  const colDividerX = cardX + 270;
   ctx.strokeStyle = "#f0f0f0";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(colDividerX, cardY + 16);
-  ctx.lineTo(colDividerX, cardY + cardH - 16);
+  ctx.moveTo(colDividerX, contentY);
+  ctx.lineTo(colDividerX, footerY);
   ctx.stroke();
 
-  // LEFT COLUMN: Product Photo, Title, Pricing
-  // Load and render product image
+  // LEFT COLUMN: Product Photo, Title, Strict fAssured Badge, Pricing
+  const leftPad = 36;
   let imageDrawn = false;
   if (data.productImageUrl) {
     try {
-      const img = await loadImageAsync(data.productImageUrl);
-      // Contain image within 200x200 box centered at (cardX + 135, cardY + 120)
-      const maxW = 200;
-      const maxH = 200;
+      const img = await loadImageCorsSafe(data.productImageUrl);
+      const maxW = 340;
+      const maxH = 310;
       let drawW = img.width || maxW;
       let drawH = img.height || maxH;
-
       const scale = Math.min(maxW / drawW, maxH / drawH);
-      drawW = drawW * scale;
-      drawH = drawH * scale;
-
-      const imgX = cardX + 135 - drawW / 2;
-      const imgY = cardY + 120 - drawH / 2;
+      drawW *= scale;
+      drawH *= scale;
+      const imgX = leftPad + (410 - drawW) / 2;
+      const imgY = contentY + 34 + (maxH - drawH) / 2;
       ctx.drawImage(img, imgX, imgY, drawW, drawH);
       imageDrawn = true;
-    } catch (imgErr) {
-      console.warn("Client canvas direct image load failed:", imgErr);
+    } catch (err) {
+      console.warn("Product image draw error:", err);
     }
   }
 
-  // Fallback if product image failed to load
   if (!imageDrawn) {
-    const boxX = cardX + 50;
-    const boxY = cardY + 25;
     ctx.strokeStyle = "#93c5fd";
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
-    roundRect(ctx, boxX, boxY, 170, 180, 10);
+    ctx.setLineDash([8, 8]);
+    roundRect(ctx, leftPad + 75, contentY + 60, 260, 250, 14);
     ctx.stroke();
     ctx.setLineDash([]);
-
     ctx.fillStyle = "#2874f0";
-    ctx.font = "600 13px sans-serif";
+    ctx.font = `700 16px ${fontBase}`;
     ctx.textAlign = "center";
-    ctx.fillText("Flipkart Product", boxX + 85, boxY + 100);
+    ctx.fillText("Flipkart Product", leftPad + 205, contentY + 190);
     ctx.textAlign = "left";
   }
 
   // Product Title (max 2 lines)
-  const titleY = cardY + 245;
+  const prodTitleY = contentY + 390;
   ctx.fillStyle = "#212121";
-  ctx.font = "500 13px sans-serif";
-  const cleanTitle = data.productTitle || "Marketplace Product";
-  wrapText(ctx, cleanTitle, cardX + 24, titleY, 220, 18, 2);
+  ctx.font = `500 16.5px ${fontBase}`;
+  const afterTitleY = wrapText(
+    ctx,
+    data.productTitle || "Flipkart Product",
+    leftPad,
+    prodTitleY,
+    415,
+    24,
+    2
+  );
 
-  // Pricing
-  const priceY = cardY + 300;
-  let cleanPrice = String(data.price || "").replace(/[^0-9]/g, "");
-  if (!cleanPrice) cleanPrice = "499";
-  const formattedPrice = "₹" + parseInt(cleanPrice, 10).toLocaleString("en-IN");
+  // Strict Flipkart Assured Badge (only when explicitly true)
+  let pricingAnchorY = afterTitleY + 34;
+  if (data.fAssured === true) {
+    drawFlipkartAssuredBadge(ctx, leftPad, afterTitleY + 12, fontBase);
+    pricingAnchorY = afterTitleY + 56;
+  }
 
-  ctx.font = "700 18px sans-serif";
-  ctx.fillStyle = "#212121";
-  ctx.fillText(formattedPrice, cardX + 24, priceY);
+  // Pricing row
+  const cleanPrice = String(data.price || "").replace(/[^0-9]/g, "");
+  if (cleanPrice) {
+    const formattedPrice = "₹" + parseInt(cleanPrice, 10).toLocaleString("en-IN");
+    ctx.font = `700 22px ${fontBase}`;
+    ctx.fillStyle = "#212121";
+    ctx.fillText(formattedPrice, leftPad, pricingAnchorY);
 
-  let currentPriceOffset = cardX + 24 + ctx.measureText(formattedPrice).width + 10;
+    let priceOffset = leftPad + ctx.measureText(formattedPrice).width + 12;
 
-  if (data.mrp) {
-    const cleanMrp = String(data.mrp).replace(/[^0-9]/g, "");
+    const cleanMrp = String(data.mrp || "").replace(/[^0-9]/g, "");
     if (cleanMrp && parseInt(cleanMrp, 10) > parseInt(cleanPrice, 10)) {
       const formattedMrp = "₹" + parseInt(cleanMrp, 10).toLocaleString("en-IN");
-      ctx.font = "400 13px sans-serif";
+      ctx.font = `400 15.5px ${fontBase}`;
       ctx.fillStyle = "#878787";
-      ctx.fillText(formattedMrp, currentPriceOffset, priceY - 1);
-
-      // Strike-through line across MRP
+      ctx.fillText(formattedMrp, priceOffset, pricingAnchorY - 1);
       const mrpWidth = ctx.measureText(formattedMrp).width;
       ctx.strokeStyle = "#878787";
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(currentPriceOffset, priceY - 5);
-      ctx.lineTo(currentPriceOffset + mrpWidth, priceY - 5);
+      ctx.moveTo(priceOffset, pricingAnchorY - 5.5);
+      ctx.lineTo(priceOffset + mrpWidth, pricingAnchorY - 5.5);
       ctx.stroke();
+      priceOffset += mrpWidth + 12;
+    }
 
-      currentPriceOffset += mrpWidth + 10;
+    if (data.discount) {
+      ctx.font = `700 15px ${fontBase}`;
+      ctx.fillStyle = "#388e3c";
+      ctx.fillText(data.discount, priceOffset, pricingAnchorY - 1);
     }
   }
 
-  if (data.discount) {
-    ctx.font = "700 12px sans-serif";
-    ctx.fillStyle = "#388e3c";
-    ctx.fillText(data.discount, currentPriceOffset, priceY - 1);
-  }
-
-  // RIGHT COLUMN: Customer Review
-  const rightX = colDividerX + 36;
-  const reviewHeadingY = cardY + 44;
-
+  // RIGHT COLUMN: Customer Review (Dynamic vertical positioning — zero overlap)
+  const rightX = colDividerX + 42;
+  const headingY = contentY + 58;
   ctx.fillStyle = "#212121";
-  ctx.font = "700 20px sans-serif";
-  ctx.fillText("Customer Review", rightX, reviewHeadingY);
+  ctx.font = `600 25px ${fontBase}`;
+  ctx.fillText("Customer Review", rightX, headingY);
 
-  // Rating Pill + Review Title
-  const ratingY = reviewHeadingY + 36;
+  const ratingY = headingY + 48;
   const numRating = parseInt(String(data.rating), 10) || 5;
-  const ratingBg = numRating >= 4 ? "#388e3c" : numRating === 3 ? "#ff9f00" : "#d32f2f";
+  const ratingBg =
+    numRating >= 4 ? "#388e3c" : numRating === 3 ? "#ff9f00" : "#d32f2f";
 
-  // Green rating badge
   ctx.fillStyle = ratingBg;
-  roundRect(ctx, rightX, ratingY - 15, 38, 20, 3);
+  roundRect(ctx, rightX, ratingY - 19, 48, 25, 4);
   ctx.fill();
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = "700 12px sans-serif";
-  ctx.fillText(`${numRating} ★`, rightX + 6, ratingY);
+  ctx.font = `700 14px ${fontBase}`;
+  ctx.fillText(`${numRating}`, rightX + 10, ratingY - 1);
+  drawStar(ctx, rightX + 32, ratingY - 6, 5.5, "#ffffff");
 
-  // Review Title
   ctx.fillStyle = "#212121";
-  ctx.font = "700 15px sans-serif";
-  ctx.fillText(data.reviewTitle || "Super!", rightX + 48, ratingY);
+  ctx.font = `700 18px ${fontBase}`;
+  ctx.fillText(data.reviewTitle || "Super!", rightX + 62, ratingY);
 
-  // Review Body Text
-  const bodyY = ratingY + 32;
+  // Review Body Text (allow up to 6 lines if no photos, 4-5 lines if photos present)
+  const reviewPhotos = Array.isArray(data.images) ? data.images.slice(0, 4) : [];
+  const maxBodyLines = reviewPhotos.length > 0 ? 5 : 7;
+  const bodyY = ratingY + 38;
   ctx.fillStyle = "#212121";
-  ctx.font = "400 14px sans-serif";
-  const bodyText = data.reviewText || "Quality meets expectations. Recommended purchase.";
-  const nextLineY = wrapText(ctx, bodyText, rightX, bodyY, 700, 22, 6);
+  ctx.font = `400 16.5px ${fontBase}`;
+  const bodyText =
+    data.reviewText || "Quality meets expectations. Recommended purchase.";
+  const afterBodyY = wrapText(ctx, bodyText, rightX, bodyY, 1320, 26, maxBodyLines);
 
-  // Reviewer Line Divider
-  const metaDividerY = Math.max(nextLineY + 24, cardY + 260);
-  ctx.strokeStyle = "#f0f0f0";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(rightX, metaDividerY);
-  ctx.lineTo(cardX + cardW - 36, metaDividerY);
-  ctx.stroke();
+  // Photo Thumbnails (loaded via CORS-safe loader)
+  let currentCursorY = afterBodyY + 36;
+  if (reviewPhotos.length > 0) {
+    const thumbSize = 80;
+    const thumbY = afterBodyY + 18;
+    const loadedThumbs = await Promise.all(
+      reviewPhotos.map((u) => loadImageCorsSafe(u).catch(() => null))
+    );
+    let thumbX = rightX;
+    let anyThumbDrawn = false;
+    for (const tImg of loadedThumbs) {
+      if (!tImg) continue;
+      anyThumbDrawn = true;
+      ctx.save();
+      roundRect(ctx, thumbX, thumbY, thumbSize, thumbSize, 4);
+      ctx.clip();
+      ctx.drawImage(tImg, thumbX, thumbY, thumbSize, thumbSize);
+      ctx.restore();
+      ctx.strokeStyle = "#e0e0e0";
+      ctx.lineWidth = 1;
+      roundRect(ctx, thumbX, thumbY, thumbSize, thumbSize, 4);
+      ctx.stroke();
+      thumbX += thumbSize + 12;
+    }
+    if (anyThumbDrawn) {
+      currentCursorY = thumbY + thumbSize + 32;
+    }
+  }
 
-  // Reviewer Information: Name . (✓) Certified Buyer  Date
-  const reviewerY = metaDividerY + 28;
+  // Reviewer Metadata Row (strictly positioned below text & photos, safely above footer)
+  const reviewerY = Math.min(currentCursorY, footerY - 125);
   ctx.fillStyle = "#878787";
-  ctx.font = "500 12px sans-serif";
-
+  ctx.font = `500 14.5px ${fontBase}`;
   const author = data.authorName || "Verified Customer";
   ctx.fillText(author, rightX, reviewerY);
 
-  let authorOffset = rightX + ctx.measureText(author).width + 8;
-  ctx.fillText("•", authorOffset, reviewerY);
-  authorOffset += 12;
+  let metaOffset = rightX + ctx.measureText(author).width + 14;
+  if (data.verified !== false) {
+    ctx.fillStyle = "#878787";
+    ctx.beginPath();
+    ctx.arc(metaOffset + 7, reviewerY - 4.5, 7.5, 0, Math.PI * 2);
+    ctx.fill();
 
-  // Certified Buyer green/gray checkmark circle
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(metaOffset + 3.5, reviewerY - 4.5);
+    ctx.lineTo(metaOffset + 6.5, reviewerY - 1.5);
+    ctx.lineTo(metaOffset + 11, reviewerY - 7.5);
+    ctx.stroke();
+
+    metaOffset += 20;
+    ctx.fillStyle = "#878787";
+    ctx.font = `500 14.5px ${fontBase}`;
+    ctx.fillText("Certified Buyer", metaOffset, reviewerY);
+    metaOffset += ctx.measureText("Certified Buyer").width + 14;
+  }
+
   ctx.fillStyle = "#878787";
+  ctx.font = `400 14.5px ${fontBase}`;
+  ctx.fillText(data.reviewDate || "Recent Order", metaOffset, reviewerY);
+
+  // Thumbs up / down on right side
+  const helpfulCount =
+    data.helpfulCount !== undefined ? String(data.helpfulCount) : "0";
+  const dislikesCount =
+    data.dislikesCount !== undefined ? String(data.dislikesCount) : "0";
+  const thumbsX = 1745;
+  drawThumbIcon(ctx, thumbsX, reviewerY - 12, true, "#878787");
+  ctx.fillStyle = "#878787";
+  ctx.font = `500 14.5px ${fontBase}`;
+  ctx.fillText(helpfulCount, thumbsX + 22, reviewerY);
+
+  drawThumbIcon(ctx, thumbsX + 68, reviewerY - 11, false, "#878787");
+  ctx.fillText(dislikesCount, thumbsX + 90, reviewerY);
+
+  // Divider above "View all reviews of the product"
+  const viewAllDividerY = Math.min(Math.max(reviewerY + 34, contentY + 495), footerY - 82);
+  ctx.strokeStyle = "#f0f0f0";
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.arc(authorOffset + 5, reviewerY - 4, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "700 9px sans-serif";
-  ctx.fillText("✓", authorOffset + 2, reviewerY - 1);
+  ctx.moveTo(colDividerX, viewAllDividerY);
+  ctx.lineTo(1920, viewAllDividerY);
+  ctx.stroke();
 
-  authorOffset += 16;
-  ctx.fillStyle = "#878787";
-  ctx.font = "600 12px sans-serif";
-  ctx.fillText("Certified Buyer", authorOffset, reviewerY);
-
-  authorOffset += ctx.measureText("Certified Buyer").width + 12;
-  ctx.font = "400 12px sans-serif";
-  ctx.fillText(data.reviewDate || "Recent Order", authorOffset, reviewerY);
-
-  // Thumbs up / down on far right
-  const helpfulCount = data.helpfulCount !== undefined ? String(data.helpfulCount) : "0";
-  const thumbsRightX = cardX + cardW - 120;
-  ctx.fillStyle = "#878787";
-  ctx.font = "400 12px sans-serif";
-  ctx.fillText(`👍 ${helpfulCount}`, thumbsRightX, reviewerY);
-  ctx.fillText("👎 1", thumbsRightX + 45, reviewerY);
-
-  // Bottom blue link
   ctx.fillStyle = "#2874f0";
-  ctx.font = "600 14px sans-serif";
-  ctx.fillText("View all reviews of the product", rightX, cardY + cardH - 32);
+  ctx.font = `600 17.5px ${fontBase}`;
+  ctx.fillText("View all reviews of the product", rightX, viewAllDividerY + 44);
 
-  // 5. Official Flipkart Bottom Navy Footer (y: 606, height: 69px)
-  const footerY = 606;
+  // 5. Full Official Flipkart Dark Navy Footer (y: 770..988)
+  const footerH = 218;
   ctx.fillStyle = "#172337";
-  ctx.fillRect(0, footerY, canvas.width, 69);
+  ctx.fillRect(0, footerY, 1920, footerH);
 
+  const footerCols = [
+    {
+      x: 100,
+      head: "ABOUT",
+      lines: ["Contact Us", "About Us", "Careers", "Flipkart Stories", "Press"],
+    },
+    {
+      x: 330,
+      head: "GROUP COMPANIES",
+      lines: ["Myntra", "Cleartrip", "Shopsy"],
+    },
+    {
+      x: 560,
+      head: "HELP",
+      lines: ["Payments", "Shipping", "Cancellation & Returns", "FAQ"],
+    },
+    {
+      x: 790,
+      head: "CONSUMER POLICY",
+      lines: ["Cancellation & Returns", "Terms Of Use", "Security", "Privacy"],
+    },
+  ];
+
+  for (const col of footerCols) {
+    ctx.fillStyle = "#878787";
+    ctx.font = `600 12.5px ${fontBase}`;
+    ctx.fillText(col.head, col.x, footerY + 38);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `500 12.5px ${fontBase}`;
+    col.lines.forEach((line, idx) => {
+      ctx.fillText(line, col.x, footerY + 66 + idx * 23);
+    });
+  }
+
+  ctx.strokeStyle = "#454d5e";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(1010, footerY + 34);
+  ctx.lineTo(1010, footerY + footerH - 26);
+  ctx.stroke();
+
+  const mailLines = [
+    "Flipkart Internet Private Limited,",
+    "Buildings Alyssa, Begonia &",
+    "Clove Embassy Tech Village,",
+    "Outer Ring Road, Devarabeesanahalli Village,",
+    "Bengaluru, 560103, Karnataka, India",
+  ];
   ctx.fillStyle = "#878787";
-  ctx.font = "600 10px sans-serif";
-  ctx.fillText("ABOUT", 60, footerY + 22);
-  ctx.fillText("HELP", 260, footerY + 22);
-  ctx.fillText("CONSUMER POLICY", 440, footerY + 22);
-  ctx.fillText("Mail Us: Flipkart Internet Private Limited, Bengaluru", 660, footerY + 22);
+  ctx.font = `600 12.5px ${fontBase}`;
+  ctx.fillText("Mail Us:", 1045, footerY + 38);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `400 12.5px ${fontBase}`;
+  mailLines.forEach((l, i) => ctx.fillText(l, 1045, footerY + 66 + i * 22));
 
-  ctx.font = "400 10px sans-serif";
-  ctx.fillText("Contact Us  |  About Us  |  Careers  |  Flipkart Stories", 60, footerY + 42);
-  ctx.fillText("© 2007-2026 Flipkart.com", 660, footerY + 42);
+  const regLines = [
+    "Flipkart Internet Private Limited,",
+    "Buildings Alyssa, Begonia &",
+    "Clove Embassy Tech Village,",
+    "Outer Ring Road, Devarabeesanahalli Village,",
+    "Bengaluru, 560103, Karnataka, India",
+    "CIN : U51109KA2012PTC066107",
+  ];
+  ctx.fillStyle = "#878787";
+  ctx.font = `600 12.5px ${fontBase}`;
+  ctx.fillText("Registered Office Address:", 1460, footerY + 38);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `400 12.5px ${fontBase}`;
+  regLines.forEach((l, i) => ctx.fillText(l, 1460, footerY + 66 + i * 22));
 
-  // 6. Return as Blob
+  // 6. Full-Width White "AspireMint ✓ Verified" Watermark Strip (y: 988..1080)
+  const wmY = 988;
+  const wmH = 92;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, wmY, 1920, wmH);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, wmY);
+  ctx.lineTo(1920, wmY);
+  ctx.stroke();
+
+  drawAspireMintWatermark(ctx, 1920, wmY, wmH, fontBase);
+
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -349,53 +455,248 @@ export async function generateFlipkartProofBlob(
   });
 }
 
-function loadImageAsync(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      // Step 2: Try fetching direct blob
-      fetch(url)
-        .then((res) => {
-          if (!res.ok) throw new Error("Direct blob fetch failed");
-          return res.blob();
-        })
-        .then((blob) => {
-          const blobUrl = URL.createObjectURL(blob);
-          const fallbackImg = new Image();
-          fallbackImg.onload = () => {
-            URL.revokeObjectURL(blobUrl);
-            resolve(fallbackImg);
-          };
-          fallbackImg.onerror = () => tryProxyFallback();
-          fallbackImg.src = blobUrl;
-        })
-        .catch(() => tryProxyFallback());
-
-      function tryProxyFallback() {
-        // Step 3: Server-side proxy fallback (bypasses adblockers, browser tracking protections)
-        const proxyUrl = `/api/tools/image-proxy?url=${encodeURIComponent(url)}`;
-        fetch(proxyUrl)
-          .then((res) => {
-            if (!res.ok) throw new Error("Image proxy failed");
-            return res.blob();
-          })
-          .then((blob) => {
-            const blobUrl = URL.createObjectURL(blob);
-            const proxyImg = new Image();
-            proxyImg.onload = () => {
-              URL.revokeObjectURL(blobUrl);
-              resolve(proxyImg);
-            };
-            proxyImg.onerror = reject;
-            proxyImg.src = blobUrl;
-          })
-          .catch(reject);
-      }
-    };
-    img.src = url;
+export async function generateFlipkartProofDataUrl(
+  data: ReviewProofData
+): Promise<string> {
+  const blob = await generateFlipkartProofBlob(data);
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result || ""));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
   });
+}
+
+function drawAspireMintWatermark(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  barY: number,
+  barH: number,
+  fontBase: string
+) {
+  const centerY = barY + barH / 2;
+  const iconSize = 58;
+  const iconGap = 16;
+  ctx.font = `800 42px ${fontBase}`;
+  const aspireW = ctx.measureText("Aspire").width;
+  const mintW = ctx.measureText("Mint").width;
+  const pillGap = 18;
+  const pillW = 144;
+  const pillH = 36;
+
+  const totalW = iconSize + iconGap + aspireW + mintW + pillGap + pillW;
+  const startX = (canvasWidth - totalW) / 2;
+
+  const iconY = centerY - iconSize / 2;
+  const iconGrad = ctx.createLinearGradient(
+    startX,
+    iconY,
+    startX + iconSize,
+    iconY + iconSize
+  );
+  iconGrad.addColorStop(0, "#0ea5e9");
+  iconGrad.addColorStop(1, "#2563eb");
+  ctx.fillStyle = iconGrad;
+  roundRect(ctx, startX, iconY, iconSize, iconSize, 14);
+  ctx.fill();
+
+  const s = iconSize / 100;
+  ctx.save();
+  ctx.translate(startX, iconY);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 10 * s;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(14 * s, 80 * s);
+  ctx.lineTo(38 * s, 18 * s);
+  ctx.lineTo(54 * s, 62 * s);
+  ctx.lineTo(72 * s, 18 * s);
+  ctx.lineTo(88 * s, 80 * s);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(24 * s, 57 * s);
+  ctx.lineTo(39 * s, 57 * s);
+  ctx.stroke();
+  ctx.restore();
+
+  const textX = startX + iconSize + iconGap;
+  const textY = centerY + 14;
+  ctx.font = `800 42px ${fontBase}`;
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText("Aspire", textX, textY);
+
+  const mintGrad = ctx.createLinearGradient(
+    textX + aspireW,
+    textY - 34,
+    textX + aspireW + mintW,
+    textY
+  );
+  mintGrad.addColorStop(0, "#0ea5e9");
+  mintGrad.addColorStop(1, "#10b981");
+  ctx.fillStyle = mintGrad;
+  ctx.fillText("Mint", textX + aspireW, textY);
+
+  const pillX = textX + aspireW + mintW + pillGap;
+  const pillY = centerY - pillH / 2;
+  const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY);
+  pillGrad.addColorStop(0, "#10b981");
+  pillGrad.addColorStop(1, "#059669");
+  ctx.fillStyle = pillGrad;
+  roundRect(ctx, pillX, pillY, pillW, pillH, 18);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.8;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(pillX + 18, centerY + 0.5);
+  ctx.lineTo(pillX + 23.5, centerY + 6);
+  ctx.lineTo(pillX + 34, centerY - 5);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `700 17.5px ${fontBase}`;
+  ctx.fillText("Verified", pillX + 43, centerY + 6);
+}
+
+/**
+ * Loads an image safely into Canvas without tainting or hitting non-CORS browser cache poison.
+ * Strategy: same-origin proxy first (0 CORS failure, CDN shard fallbacks) -> direct CORS no-store fallback.
+ */
+async function loadImageCorsSafe(url: string): Promise<HTMLImageElement> {
+  if (!url) throw new Error("Empty image URL");
+
+  if (url.startsWith("data:") || url.startsWith("blob:")) {
+    return decodeBlobToImage(await (await fetch(url)).blob());
+  }
+
+  // 1. Try direct fetch bypassing non-CORS disk cache
+  try {
+    const res = await fetch(url, { mode: "cors", cache: "no-store" });
+    if (res.ok) {
+      const blob = await res.blob();
+      if (blob.size > 200) {
+        return await decodeBlobToImage(blob);
+      }
+    }
+  } catch {}
+
+  // 2. Same-origin resilient image proxy (with CDN shard fallbacks)
+  const proxyUrl = `/api/tools/image-proxy?url=${encodeURIComponent(url)}`;
+  const proxyRes = await fetch(proxyUrl);
+  if (!proxyRes.ok) {
+    throw new Error(`Image proxy returned ${proxyRes.status}`);
+  }
+  const proxyBlob = await proxyRes.blob();
+  return decodeBlobToImage(proxyBlob);
+}
+
+function decodeBlobToImage(blob: Blob): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const blobUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(blobUrl);
+      resolve(img);
+    };
+    img.onerror = (e) => {
+      URL.revokeObjectURL(blobUrl);
+      reject(e);
+    };
+    img.src = blobUrl;
+  });
+}
+
+function drawFlipkartAssuredBadge(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  fontBase: string
+) {
+  ctx.fillStyle = "#2874f0";
+  roundRect(ctx, x, y, 20, 22, 4);
+  ctx.fill();
+  ctx.fillStyle = "#ffe500";
+  ctx.font = `italic 900 14px ${fontBase}`;
+  ctx.fillText("f", x + 6, y + 16);
+  ctx.fillStyle = "#2874f0";
+  ctx.font = `italic 700 15px ${fontBase}`;
+  ctx.fillText("Assured", x + 26, y + 16);
+}
+
+function drawStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerRadius: number,
+  color: string
+) {
+  const innerRadius = outerRadius * 0.45;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerRadius : innerRadius;
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCartIcon(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string
+) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + 4, y);
+  ctx.lineTo(x + 7, y + 10);
+  ctx.lineTo(x + 17, y + 10);
+  ctx.lineTo(x + 19, y + 3);
+  ctx.lineTo(x + 5, y + 3);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + 8, y + 14, 1.5, 0, Math.PI * 2);
+  ctx.arc(x + 16, y + 14, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawThumbIcon(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  up: boolean,
+  color: string
+) {
+  ctx.save();
+  ctx.fillStyle = color;
+  if (!up) {
+    ctx.translate(x + 7, y + 8);
+    ctx.scale(1, -1);
+    ctx.translate(-(x + 7), -(y + 8));
+  }
+  ctx.fillRect(x, y + 6, 3.5, 9);
+  ctx.beginPath();
+  ctx.moveTo(x + 5, y + 6);
+  ctx.lineTo(x + 8.5, y);
+  ctx.lineTo(x + 10.5, y);
+  ctx.lineTo(x + 10, y + 5);
+  ctx.lineTo(x + 15, y + 5);
+  ctx.lineTo(x + 13.5, y + 15);
+  ctx.lineTo(x + 5, y + 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function roundRect(
@@ -428,15 +729,14 @@ function wrapText(
   lineHeight: number,
   maxLines: number = 4
 ): number {
-  const words = text.split(" ");
+  const words = text.split(/\s+/);
   let line = "";
   let currentY = y;
   let lineCount = 0;
 
   for (let n = 0; n < words.length; n++) {
     const testLine = line + words[n] + " ";
-    const metrics = ctx.measureText(testLine);
-    const testWidth = metrics.width;
+    const testWidth = ctx.measureText(testLine).width;
 
     if (testWidth > maxWidth && n > 0) {
       lineCount++;
@@ -453,7 +753,7 @@ function wrapText(
   }
 
   if (lineCount < maxLines && line) {
-    ctx.fillText(line, x, currentY);
+    ctx.fillText(line.trim(), x, currentY);
   }
 
   return currentY;
