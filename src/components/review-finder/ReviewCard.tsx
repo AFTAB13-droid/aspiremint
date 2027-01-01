@@ -73,17 +73,6 @@ export const ReviewCard = React.memo(function ReviewCard({
               <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white uppercase tracking-tight truncate">
                 {review.title || "Customer Review"}
               </h4>
-              {review.ref && (
-                <span
-                  className={`px-2 py-0.5 rounded-md font-mono text-[9px] font-black ${
-                    review.fromDeepScan
-                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
-                  }`}
-                >
-                  {review.ref}
-                </span>
-              )}
               {review.fromDeepScan && (
                 <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[8px] font-black uppercase">
                   Hidden Tail
@@ -168,16 +157,28 @@ export const ReviewCard = React.memo(function ReviewCard({
       )}
 
       <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-slate-400 text-[10px] font-black uppercase">
+        <div className="flex flex-wrap items-center gap-2 text-slate-400 text-[10px] font-black uppercase">
           <ThumbsUp className="w-3.5 h-3.5 text-slate-400" />
           <span>{review.helpful ? `${review.helpful} Helpful` : "Helpful feedback"}</span>
-          {!review.ref && (
+          {review.ref && (
+            <span
+              className={`px-2 py-0.5 rounded-md font-mono text-[9px] font-bold lowercase ${
+                review.fromDeepScan
+                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                  : "bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400"
+              }`}
+              title="Flipkart Review Reference"
+            >
+              Ref: {review.ref}
+            </span>
+          )}
+          {!review.ref && !isGuest && (
             <button
               type="button"
               onClick={onJumpToDeepScan}
-              className="ml-2 text-amber-500 hover:underline cursor-pointer"
+              className="ml-1 text-amber-500 hover:underline cursor-pointer"
             >
-              Get &lt;PID&gt;:&lt;N&gt; via Deep Scan ↓
+              Get &lt;PID&gt;:&lt;N&gt; via Hard Scan ↓
             </button>
           )}
         </div>
@@ -217,7 +218,7 @@ export const ReviewCard = React.memo(function ReviewCard({
             type="button"
             onClick={() => onPreviewProof(review)}
             className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-[#111827] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
-            title="Preview 1080p AspireMint screenshot"
+            title="Preview Review Screenshot"
           >
             <Eye className="w-3.5 h-3.5 text-blue-500" />
             <span>Preview</span>
@@ -237,7 +238,7 @@ export const ReviewCard = React.memo(function ReviewCard({
             ) : (
               <>
                 <Download className="w-3.5 h-3.5" />
-                <span>1080p Proof</span>
+                <span>Review SS Download</span>
               </>
             )}
           </button>

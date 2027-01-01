@@ -8,9 +8,10 @@ export interface CachedReviewSnapshot {
   product: FlipkartProductMeta;
   reviews: FlipkartReview[];
   cachedAt: number;
+  isGuestPartial?: boolean;
 }
 
-const SNAPSHOT_PREFIX = "rf_v2_snap:";
+const SNAPSHOT_PREFIX = "rf_v3_snap:";
 
 export async function getCachedReviewSnapshot(
   pid: string
@@ -26,7 +27,7 @@ export async function getCachedReviewSnapshot(
 export async function setCachedReviewSnapshot(
   pid: string,
   snapshot: CachedReviewSnapshot,
-  ttlSeconds: number = 300
+  ttlSeconds: number = 3600
 ): Promise<void> {
   if (!pid || !snapshot?.reviews?.length) return;
   try {

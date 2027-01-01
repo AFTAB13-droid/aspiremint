@@ -46,10 +46,10 @@ export function ProofPreviewModal({
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div>
                 <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white uppercase tracking-tight">
-                  1920×1080 AspireMint Verified Proof
+                  AspireMint Verified Review SS
                 </h3>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  {authorName ? `Reviewer: ${authorName}` : "Instant Full-HD Render"}
+                  {authorName ? `Reviewer: ${authorName}` : "Instant Verified Render"}
                 </p>
               </div>
               <button
@@ -66,13 +66,13 @@ export function ProofPreviewModal({
                 <div className="flex flex-col items-center gap-3 py-12">
                   <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
                   <p className="text-xs font-black uppercase tracking-wider text-slate-400">
-                    Rendering 1920×1080 proof...
+                    Rendering review screenshot...
                   </p>
                 </div>
               ) : previewDataUrl ? (
                 <img
                   src={previewDataUrl}
-                  alt="AspireMint 1080p Flipkart Proof"
+                  alt="AspireMint Verified Review Screenshot"
                   className="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl"
                 />
               ) : (
@@ -101,7 +101,7 @@ export function ProofPreviewModal({
                 className="h-10 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download 1080p PNG</span>
+                <span>Review SS Download</span>
               </button>
             </div>
           </motion.div>

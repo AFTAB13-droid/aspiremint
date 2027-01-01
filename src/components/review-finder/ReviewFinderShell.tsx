@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
@@ -13,6 +14,9 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Lock,
+  LogIn,
+  UserPlus,
 } from "lucide-react";
 import { trackEvent } from "@/lib/gtag";
 import {
@@ -82,7 +86,9 @@ export function ReviewFinderShell() {
   const [toMonth, setToMonth] = useState("");
   const [withPhotosOnly, setWithPhotosOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [namedBuyersOnly, setNamedBuyersOnly] = useState(false);
   const [deepScanOnly, setDeepScanOnly] = useState(false);
+  const [guestCapped, setGuestCapped] = useState(false);
   const [sortBy, setSortBy] = useState<
     "default" | "recent" | "oldest" | "rating-high" | "rating-low" | "helpful"
   >("recent");
@@ -235,6 +241,7 @@ export function ReviewFinderShell() {
     setScannedSlots(0);
     setScanDurationMs(null);
     setFromCache(false);
+    setGuestCapped(false);
     setDeepScanProgress(null);
     setSearchQuery("");
     setRatingFilter("ALL");
@@ -242,7 +249,9 @@ export function ReviewFinderShell() {
     setToMonth("");
     setWithPhotosOnly(false);
     setVerifiedOnly(false);
+    setNamedBuyersOnly(false);
     setDeepScanOnly(false);
+    setGuestCapped(false);
     setStatusLog("");
     setCurrentPage(1);
     toast.success("Search & reviews cleared.");
@@ -350,6 +359,7 @@ export function ReviewFinderShell() {
     setScannedSlots(0);
     setScanDurationMs(null);
     setFromCache(false);
+    setGuestCapped(false);
     setDeepScanProgress(null);
     setIsDeepScanning(false);
     setIsScanning(true);
@@ -391,6 +401,7 @@ export function ReviewFinderShell() {
           case "meta":
             if (payload.total_reviews) setTotalReviewsCount(payload.total_reviews);
             if (payload.fromCache) setFromCache(true);
+            if (payload.guestCapped) setGuestCapped(true);
             if (Array.isArray(payload.variantPids) && payload.variantPids.length > 0) {
               setVariantPids(payload.variantPids);
             }
@@ -431,6 +442,7 @@ export function ReviewFinderShell() {
             const elapsed = payload.durationMs || Date.now() - scanStartTimeRef.current;
             setScanDurationMs(elapsed);
             if (payload.fromCache) setFromCache(true);
+            if (payload.guestCapped) setGuestCapped(true);
             if (payload.slotsScanned !== undefined) setScannedSlots(payload.slotsScanned);
             if (payload.totalReported) setTotalReviewsCount(payload.totalReported);
             if (Array.isArray(payload.variantPids) && payload.variantPids.length > 0) {
@@ -481,8 +493,12 @@ export function ReviewFinderShell() {
     };
   };
 
-  // O(log N) Live Tail Calibration across variant PIDs
+  // O(log N) Live Tail Calibration across variant PIDs (logged-in only)
   const handleCalibrateTails = async () => {
+    if (isGuest) {
+      toast.error("Please log in or register to unlock Hard Scan.");
+      return;
+    }
     const pids = variantPids.length > 0 ? variantPids : primaryPid ? [primaryPid] : [];
     if (pids.length === 0) return;
 
@@ -530,6 +546,10 @@ export function ReviewFinderShell() {
     autoStop?: boolean;
     label?: string;
   }) => {
+    if (isGuest) {
+      toast.error("Please log in or register to unlock Hard Scan.");
+      return;
+    }
     if (options.pids.length === 0) return;
     if (deepAbortRef.current) deepAbortRef.current.abort();
 
@@ -748,7 +768,7 @@ export function ReviewFinderShell() {
   const handleDownloadScreenshot = useCallback(
     async (permalink: string, id: string) => {
       setDownloadingId(id);
-      const toastId = toast.loading("Generating 1080p AspireMint review proof...");
+      const toastId = toast.loading("Generating AspireMint Review SS...");
       try {
         trackEvent("download_screenshot", {
           event_category: "ReviewFinder",
@@ -774,7 +794,7 @@ export function ReviewFinderShell() {
             if (document.body.contains(a)) document.body.removeChild(a);
             window.URL.revokeObjectURL(blobUrl);
           }, 15000);
-          toast.success("1080p proof screenshot downloaded!", { id: toastId });
+          toast.success("Review SS downloaded!", { id: toastId });
           setDownloadingId(null);
           return;
         } catch (canvasErr) {
@@ -816,7 +836,7 @@ export function ReviewFinderShell() {
           if (document.body.contains(a)) document.body.removeChild(a);
           window.URL.revokeObjectURL(blobUrl);
         }, 15000);
-        toast.success("1080p proof screenshot downloaded!", { id: toastId });
+        toast.success("Review SS downloaded!", { id: toastId });
       } catch (err: any) {
         toast.error(err?.message || "Failed to download screenshot", { id: toastId });
       } finally {
@@ -867,7 +887,7 @@ export function ReviewFinderShell() {
   const handleSelectOrderForAutofill = async (order: any) => {
     if (!selectedReviewForAutofill) return;
     setAttachingOrderId(order._id);
-    const toastId = toast.loading("Generating 1080p proof & uploading to Cloudinary...");
+    const toastId = toast.loading("Generating Review SS & uploading to Cloudinary...");
 
     try {
       const permalink = selectedReviewForAutofill.permalink || "";
@@ -1007,17 +1027,27 @@ export function ReviewFinderShell() {
     let verifiedCount = 0;
     let photoCount = 0;
     let hiddenCount = 0;
+    let namedCount = 0;
     const seenRefSet = new Set<string>();
     for (const r of reviews) {
       if (r.verified) verifiedCount++;
       if (Array.isArray(r.images) && r.images.length > 0) photoCount++;
       if (r.fromDeepScan) hiddenCount++;
+      const cleanName = (r.name || "").trim().toLowerCase();
+      if (
+        cleanName &&
+        cleanName !== "flipkart customer" &&
+        cleanName !== "verified customer"
+      ) {
+        namedCount++;
+      }
       if (r.ref) seenRefSet.add(r.ref);
     }
     return {
       verifiedCount,
       photoCount,
       hiddenCount,
+      namedCount,
       knownRefCount: seenRefSet.size,
     };
   }, [reviews]);
@@ -1052,6 +1082,16 @@ export function ReviewFinderShell() {
     }
     if (withPhotosOnly) list = list.filter((r) => Array.isArray(r.images) && r.images.length > 0);
     if (verifiedOnly) list = list.filter((r) => Boolean(r.verified));
+    if (namedBuyersOnly) {
+      list = list.filter((r) => {
+        const cleanName = (r.name || "").trim().toLowerCase();
+        return (
+          Boolean(cleanName) &&
+          cleanName !== "flipkart customer" &&
+          cleanName !== "verified customer"
+        );
+      });
+    }
     if (deepScanOnly) list = list.filter((r) => Boolean(r.fromDeepScan));
 
     if (sortBy !== "default") {
@@ -1077,6 +1117,7 @@ export function ReviewFinderShell() {
     toMonth,
     withPhotosOnly,
     verifiedOnly,
+    namedBuyersOnly,
     deepScanOnly,
     sortBy,
   ]);
@@ -1139,6 +1180,7 @@ export function ReviewFinderShell() {
     setToMonth("");
     setWithPhotosOnly(false);
     setVerifiedOnly(false);
+    setNamedBuyersOnly(false);
     setDeepScanOnly(false);
     setSortBy("recent");
     setCurrentPage(1);
@@ -1165,7 +1207,7 @@ export function ReviewFinderShell() {
             name: "AspireMint Flipkart Review Finder",
             url: "https://deals.aspiremint.in/app/review-finder",
             description:
-              "High-speed tool to extract Flipkart visible & hidden tail reviews, filter by timeline, and generate 1080p AspireMint verified review proofs.",
+              "High-speed tool to extract Flipkart visible & hidden tail reviews, filter by timeline, and generate AspireMint verified review screenshots.",
             applicationCategory: "ShoppingApplication",
             operatingSystem: "All",
             offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
@@ -1186,7 +1228,7 @@ export function ReviewFinderShell() {
             </span>
           </div>
           <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">
-            Fast review stream, tail calibration &amp; 1080p AspireMint Verified proof download
+            Fast review stream, tail calibration &amp; AspireMint Verified Review SS download
           </p>
         </div>
 
@@ -1301,6 +1343,9 @@ export function ReviewFinderShell() {
           setWithPhotosOnly={setWithPhotosOnly}
           verifiedOnly={verifiedOnly}
           setVerifiedOnly={setVerifiedOnly}
+          namedBuyersOnly={namedBuyersOnly}
+          setNamedBuyersOnly={setNamedBuyersOnly}
+          namedCount={stats.namedCount}
           deepScanOnly={deepScanOnly}
           setDeepScanOnly={setDeepScanOnly}
           hiddenCount={stats.hiddenCount}
@@ -1396,6 +1441,36 @@ export function ReviewFinderShell() {
               </div>
             </div>
           )}
+
+          {isGuest && !isScanning && (guestCapped || reviews.length >= 150) && (
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-amber-500/10 border border-blue-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Guest Cap Reached ({reviews.length} Reviews)</span>
+                </div>
+                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  Showing up to 150 core reviews{totalReviewsCount > 150 ? ` out of ${totalReviewsCount.toLocaleString()}+` : ""}. Want more reviews &amp; Hard Scan? Please log in or register free!
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/login"
+                  className="h-9 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 hover:opacity-90"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Login</span>
+                </Link>
+                <Link
+                  href="/signup"
+                  className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Register</span>
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="w-full p-8 sm:p-12 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E1526] border border-dashed border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center space-y-2.5">
@@ -1416,6 +1491,7 @@ export function ReviewFinderShell() {
       {(variantPids.length > 0 || primaryPid) && (
         <DeepScanPanel
           sectionRef={deepSectionRef}
+          isGuest={isGuest}
           primaryPid={primaryPid}
           variantPids={variantPids}
           reviews={reviews}

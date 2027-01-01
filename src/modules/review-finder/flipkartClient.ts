@@ -104,6 +104,69 @@ export async function getFlipkartSessionCookie(forceRefresh = false): Promise<st
   return cachedFlipkartCookie || "";
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16))
+    )
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16))
+    )
+    .replace(/&amp;/gi, "&")
+    .replace(/&apos;|&#39;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&nbsp;/gi, " ");
+}
+
+function extractRawNameValue(candidate: any): string {
+  if (!candidate) return "";
+  if (typeof candidate === "string") return candidate;
+  if (typeof candidate === "object") {
+    return (
+      extractRawNameValue(candidate.name) ||
+      extractRawNameValue(candidate.text) ||
+      extractRawNameValue(candidate.value) ||
+      extractRawNameValue(candidate.displayName) ||
+      ""
+    );
+  }
+  return "";
+}
+
+function isMachineCodeAuthor(name: string): boolean {
+  const s = name.trim();
+  if (!s) return true;
+  if (s === "[object Object]" || s === "null" || s === "undefined") return true;
+  if (/^ACC[A-Z0-9]{10,}$/i.test(s)) return true;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) {
+    return true;
+  }
+  if (/^[0-9a-f]{12,}$/i.test(s)) return true;
+  if (/^[A-Z0-9]{16}:\d+$/i.test(s)) return true;
+  if (/^\d{5,}$/.test(s)) return true;
+  if (/^(FK|USR|UID|PID|ITM|LST)[A-Z0-9_-]{6,}$/i.test(s)) return true;
+  // Single non-spaced code token with >= 10 chars containing both letters & digits/underscores in uppercase
+  if (!/\s/.test(s) && s.length >= 10 && /^[A-Z0-9_-]+$/.test(s) && /\d/.test(s)) {
+    return true;
+  }
+  return false;
+}
+
+/** Normalizes buyer names from Flipkart/Shopsy objects and prevents machine ID codes leaking into cards/SS. */
+export function normalizeBuyerName(...candidates: any[]): string {
+  for (const cand of candidates) {
+    const raw = extractRawNameValue(cand);
+    if (!raw) continue;
+    const cleaned = decodeHtmlEntities(raw).replace(/\s+/g, " ").trim();
+    if (!cleaned || isMachineCodeAuthor(cleaned)) continue;
+    return cleaned;
+  }
+  return "Flipkart Customer";
+}
+
 export function extractReviewsFromObject(
   obj: any,
   fallbackPid: string
@@ -114,10 +177,25 @@ export function extractReviewsFromObject(
   function walk(curr: any) {
     if (!curr || typeof curr !== "object") return;
 
-    if (
-      curr.type === "ProductReviewValue" ||
-      (curr.author && curr.text && typeof curr.rating !== "undefined")
-    ) {
+    const isExplicitReview = curr.type === "ProductReviewValue";
+    const isFallbackReview =
+      !curr.type &&
+      Boolean(curr.text) &&
+      typeof curr.rating !== "undefined" &&
+      Boolean(curr.id || curr.reviewId) &&
+      Boolean(
+        curr.author ||
+          curr.reviewerName ||
+          curr.authorName ||
+          curr.userName ||
+          curr.displayName
+      ) &&
+      (curr.created !== undefined ||
+        curr.certifiedBuyer !== undefined ||
+        curr.helpfulCount !== undefined ||
+        curr.upvote !== undefined);
+
+    if (isExplicitReview || isFallbackReview) {
       const id = String(curr.id || curr.reviewId || Math.random().toString());
       if (!seenIds.has(id)) {
         seenIds.add(id);
@@ -180,7 +258,13 @@ export function extractReviewsFromObject(
           rating: curr.rating || 5,
           title: curr.title || "",
           text: curr.text || "",
-          name: curr.author || "Flipkart Customer",
+          name: normalizeBuyerName(
+            curr.author,
+            curr.reviewerName,
+            curr.authorName,
+            curr.userName,
+            curr.displayName
+          ),
           location: locationStr,
           date: dateStr,
           timestamp: parseFlipkartDateMs(dateStr) || undefined,
@@ -753,7 +837,13 @@ export async function fetchReviewByPermalinkRef(
       rating: ri.rating || 5,
       title: ri.title || "",
       text: ri.reviewText || "",
-      name: ri.author || "Flipkart Customer",
+      name: normalizeBuyerName(
+        ri.author,
+        ri.authorName,
+        ri.reviewerName,
+        ri.userName,
+        ri.displayName
+      ),
       location: "",
       date: dateStr,
       timestamp,

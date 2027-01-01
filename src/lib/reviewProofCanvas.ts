@@ -1,6 +1,6 @@
 /**
- * Client-Side Instant 1920x1080 Flipkart Review Proof Canvas Generator
- * Matches authentic Flipkart desktop layout + full-width bottom "AspireMint ✓ Verified" watermark bar.
+ * Client-Side Instant 1920x1080 Flipkart Review Screenshot Generator
+ * Matches authentic Flipkart desktop layout + ONE centered PDF-style "AspireMint™ Verified Proof" watermark.
  * Zero overlapping text/photos, CORS-proof image loading via cache-busted fetch + proxy fallback.
  */
 
@@ -128,9 +128,9 @@ export async function generateFlipkartProofBlob(
     catX += cat.length > 16 ? 215 : cat.length > 11 ? 185 : 158;
   }
 
-  // 4. Main White Desktop Content Area (y: 100..770)
+  // 4. Main White Desktop Content Area (y: 100..862)
   const contentY = 100;
-  const footerY = 770;
+  const footerY = 862;
   const colDividerX = 485;
 
   ctx.strokeStyle = "#f0f0f0";
@@ -139,6 +139,9 @@ export async function generateFlipkartProofBlob(
   ctx.moveTo(colDividerX, contentY);
   ctx.lineTo(colDividerX, footerY);
   ctx.stroke();
+
+  // Single Centered PDF-Style Anti-Crop Trademark Underlay (spans review text & buyer row so it cannot be cropped)
+  drawAspireMintCenterWatermark(ctx, 1000, 355, fontBase);
 
   // LEFT COLUMN: Product Photo, Title, Strict fAssured Badge, Pricing
   const leftPad = 36;
@@ -354,7 +357,7 @@ export async function generateFlipkartProofBlob(
   ctx.font = `600 17.5px ${fontBase}`;
   ctx.fillText("View all reviews of the product", rightX, viewAllDividerY + 44);
 
-  // 5. Full Official Flipkart Dark Navy Footer (y: 770..988)
+  // 5. Full Official Flipkart Dark Navy Footer (y: 862..1080)
   const footerH = 218;
   ctx.fillStyle = "#172337";
   ctx.fillRect(0, footerY, 1920, footerH);
@@ -429,20 +432,6 @@ export async function generateFlipkartProofBlob(
   ctx.font = `400 12.5px ${fontBase}`;
   regLines.forEach((l, i) => ctx.fillText(l, 1460, footerY + 66 + i * 22));
 
-  // 6. Full-Width White "AspireMint ✓ Verified" Watermark Strip (y: 988..1080)
-  const wmY = 988;
-  const wmH = 92;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, wmY, 1920, wmH);
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(0, wmY);
-  ctx.lineTo(1920, wmY);
-  ctx.stroke();
-
-  drawAspireMintWatermark(ctx, 1920, wmY, wmH, fontBase);
-
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -467,98 +456,119 @@ export async function generateFlipkartProofDataUrl(
   });
 }
 
-function drawAspireMintWatermark(
+function drawAspireMintCenterWatermark(
   ctx: CanvasRenderingContext2D,
-  canvasWidth: number,
-  barY: number,
-  barH: number,
+  centerX: number,
+  centerY: number,
   fontBase: string
 ) {
-  const centerY = barY + barH / 2;
-  const iconSize = 58;
-  const iconGap = 16;
-  ctx.font = `800 42px ${fontBase}`;
-  const aspireW = ctx.measureText("Aspire").width;
-  const mintW = ctx.measureText("Mint").width;
-  const pillGap = 18;
-  const pillW = 144;
-  const pillH = 36;
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  ctx.rotate((-16 * Math.PI) / 180);
+  ctx.globalAlpha = 0.19;
 
-  const totalW = iconSize + iconGap + aspireW + mintW + pillGap + pillW;
-  const startX = (canvasWidth - totalW) / 2;
+  const stampW = 680;
+  const stampH = 152;
+  const stampX = -stampW / 2;
+  const stampY = -stampH / 2;
 
-  const iconY = centerY - iconSize / 2;
+  // Soft security tint & outer double-border trademark seal
+  ctx.fillStyle = "#e0f2fe";
+  roundRect(ctx, stampX, stampY, stampW, stampH, 24);
+  ctx.fill();
+
+  ctx.strokeStyle = "#0284c7";
+  ctx.lineWidth = 3;
+  roundRect(ctx, stampX, stampY, stampW, stampH, 24);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.strokeStyle = "#0ea5e9";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([7, 5]);
+  roundRect(ctx, stampX + 8, stampY + 8, stampW - 16, stampH - 16, 18);
+  ctx.stroke();
+  ctx.restore();
+
+  // Official AspireMint "M" Vector Emblem
+  const iconSize = 84;
+  const iconX = stampX + 34;
+  const iconY = -iconSize / 2;
   const iconGrad = ctx.createLinearGradient(
-    startX,
+    iconX,
     iconY,
-    startX + iconSize,
+    iconX + iconSize,
     iconY + iconSize
   );
   iconGrad.addColorStop(0, "#0ea5e9");
   iconGrad.addColorStop(1, "#2563eb");
   ctx.fillStyle = iconGrad;
-  roundRect(ctx, startX, iconY, iconSize, iconSize, 14);
+  roundRect(ctx, iconX, iconY, iconSize, iconSize, 20);
   ctx.fill();
 
   const s = iconSize / 100;
   ctx.save();
-  ctx.translate(startX, iconY);
+  ctx.translate(iconX, iconY);
   ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 10 * s;
+  ctx.lineWidth = 10.5 * s;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(14 * s, 80 * s);
-  ctx.lineTo(38 * s, 18 * s);
-  ctx.lineTo(54 * s, 62 * s);
-  ctx.lineTo(72 * s, 18 * s);
-  ctx.lineTo(88 * s, 80 * s);
+  ctx.moveTo(12 * s, 82 * s);
+  ctx.lineTo(36 * s, 16 * s);
+  ctx.lineTo(54 * s, 64 * s);
+  ctx.lineTo(74 * s, 16 * s);
+  ctx.lineTo(90 * s, 82 * s);
   ctx.stroke();
+  ctx.strokeStyle = "#bae6fd";
   ctx.beginPath();
-  ctx.moveTo(24 * s, 57 * s);
-  ctx.lineTo(39 * s, 57 * s);
+  ctx.moveTo(22 * s, 58 * s);
+  ctx.lineTo(37 * s, 58 * s);
   ctx.stroke();
   ctx.restore();
 
-  const textX = startX + iconSize + iconGap;
-  const textY = centerY + 14;
-  ctx.font = `800 42px ${fontBase}`;
+  // Wordmark: AspireMint™
+  const textX = iconX + iconSize + 24;
+  const titleY = -2;
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `900 54px ${fontBase}`;
   ctx.fillStyle = "#0f172a";
-  ctx.fillText("Aspire", textX, textY);
+  ctx.fillText("Aspire", textX, titleY);
+  const aspireW = ctx.measureText("Aspire").width;
 
-  const mintGrad = ctx.createLinearGradient(
-    textX + aspireW,
-    textY - 34,
-    textX + aspireW + mintW,
-    textY
-  );
-  mintGrad.addColorStop(0, "#0ea5e9");
-  mintGrad.addColorStop(1, "#10b981");
+  const mintGrad = ctx.createLinearGradient(textX + aspireW, titleY - 40, textX + aspireW + 140, titleY);
+  mintGrad.addColorStop(0, "#0284c7");
+  mintGrad.addColorStop(1, "#059669");
   ctx.fillStyle = mintGrad;
-  ctx.fillText("Mint", textX + aspireW, textY);
+  ctx.fillText("Mint", textX + aspireW, titleY);
+  const mintW = ctx.measureText("Mint").width;
 
-  const pillX = textX + aspireW + mintW + pillGap;
-  const pillY = centerY - pillH / 2;
-  const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY);
-  pillGrad.addColorStop(0, "#10b981");
-  pillGrad.addColorStop(1, "#059669");
-  ctx.fillStyle = pillGrad;
-  roundRect(ctx, pillX, pillY, pillW, pillH, 18);
+  ctx.font = `800 22px ${fontBase}`;
+  ctx.fillStyle = "#0284c7";
+  ctx.fillText("™", textX + aspireW + mintW + 4, titleY - 26);
+
+  // Verified Seal Sub-Label
+  const subY = 34;
+  ctx.fillStyle = "#059669";
+  ctx.beginPath();
+  ctx.arc(textX + 11, subY - 6, 11, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2.8;
+  ctx.lineWidth = 2.6;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(pillX + 18, centerY + 0.5);
-  ctx.lineTo(pillX + 23.5, centerY + 6);
-  ctx.lineTo(pillX + 34, centerY - 5);
+  ctx.moveTo(textX + 5.5, subY - 6);
+  ctx.lineTo(textX + 9.5, subY - 2);
+  ctx.lineTo(textX + 16.5, subY - 10);
   ctx.stroke();
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `700 17.5px ${fontBase}`;
-  ctx.fillText("Verified", pillX + 43, centerY + 6);
+  ctx.fillStyle = "#065f46";
+  ctx.font = `800 17.5px ${fontBase}`;
+  ctx.fillText("VERIFIED PROOF  •  ASPIREMINT.IN", textX + 30, subY);
+
+  ctx.restore();
 }
 
 /**

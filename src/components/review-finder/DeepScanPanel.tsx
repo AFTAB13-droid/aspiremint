@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Radar,
   RefreshCw,
@@ -9,12 +10,16 @@ import {
   ChevronUp,
   ChevronDown,
   Crosshair,
+  Lock,
+  LogIn,
+  UserPlus,
 } from "lucide-react";
 import type { FlipkartReview, TimelineBucket } from "@/modules/review-finder/types";
 import { parseFlipkartDateMs } from "@/modules/review-finder/urlParser";
 
 interface DeepScanPanelProps {
   sectionRef: React.RefObject<HTMLDivElement>;
+  isGuest: boolean;
   primaryPid: string;
   variantPids: string[];
   reviews: FlipkartReview[];
@@ -44,6 +49,7 @@ interface DeepScanPanelProps {
 
 export function DeepScanPanel({
   sectionRef,
+  isGuest,
   primaryPid,
   variantPids,
   reviews,
@@ -224,6 +230,47 @@ export function DeepScanPanel({
     });
   };
 
+  if (isGuest) {
+    return (
+      <div
+        ref={sectionRef}
+        className="w-full p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E1526] border border-amber-500/30 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-amber-500" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-amber-500">
+              Hard Scan · Members Only
+            </span>
+          </div>
+          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight">
+            Unlock Hidden Reviews &amp; Full 1,200+ Scan
+          </h3>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-2xl">
+            Want more than 150 reviews, date-range Hard Scan, or hidden tail permalink recovery? Please log in or register a free AspireMint account.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link
+            href="/login"
+            className="h-10 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 hover:opacity-90 transition-all"
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            <span>Login</span>
+          </Link>
+          <Link
+            href="/signup"
+            className="h-10 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 hover:opacity-95 shadow-md shadow-amber-500/20 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Register Free</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={sectionRef}
@@ -234,7 +281,7 @@ export function DeepScanPanel({
           <div className="flex items-center gap-2">
             <Radar className="w-4 h-4 text-amber-500" />
             <span className="text-[10px] font-black uppercase tracking-widest text-amber-500">
-              Deep Scan Engine
+              Hard Scan Engine
             </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight mt-0.5">

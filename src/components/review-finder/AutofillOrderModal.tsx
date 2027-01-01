@@ -65,7 +65,7 @@ export function AutofillOrderModal({
                   <span>Auto-Fill to Refund</span>
                 </h3>
                 <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
-                  Select a pending order to attach this 1080p AspireMint review proof
+                  Select a pending order to attach this AspireMint review screenshot
                 </p>
               </div>
               <button

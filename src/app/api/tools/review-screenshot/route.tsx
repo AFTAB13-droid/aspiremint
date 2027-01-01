@@ -308,6 +308,9 @@ async function handleScreenshotRequest(req: NextRequest) {
           <div style={{ display: "flex", alignItems: "center", gap: "34px" }}>
             <div
               style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 backgroundColor: "#ffffff",
                 color: "#2874f0",
                 fontSize: "14px",
@@ -363,10 +366,96 @@ async function handleScreenshotRequest(req: NextRequest) {
         </div>
 
         {/* 3. MAIN DESKTOP CONTENT AREA */}
-        <div style={{ display: "flex", flex: 1, backgroundColor: "#ffffff", width: "100%" }}>
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            flex: 1,
+            backgroundColor: "#ffffff",
+            width: "100%",
+            overflow: "hidden",
+          }}
+        >
+          {/* Single Centered PDF-Style Anti-Crop Trademark Underlay */}
+          <div
+            style={{
+              position: "absolute",
+              left: "660px",
+              top: "195px",
+              width: "680px",
+              height: "152px",
+              transform: "rotate(-16deg)",
+              opacity: 0.19,
+              backgroundColor: "#e0f2fe",
+              border: "3px solid #0284c7",
+              borderRadius: "24px",
+              display: "flex",
+              alignItems: "center",
+              padding: "0 34px",
+              gap: "24px",
+            }}
+          >
+            <div
+              style={{
+                width: "84px",
+                height: "84px",
+                borderRadius: "20px",
+                background: "linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <svg width="60" height="60" viewBox="0 0 100 100" fill="none">
+                <path
+                  d="M12 82L36 16L54 64L74 16L90 82"
+                  stroke="#ffffff"
+                  strokeWidth="10.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path d="M22 58H37" stroke="#bae6fd" strokeWidth="10.5" strokeLinecap="round" />
+              </svg>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "flex-start" }}>
+                <span style={{ fontSize: "52px", fontWeight: 900, color: "#0f172a", lineHeight: "1" }}>
+                  Aspire
+                </span>
+                <span style={{ fontSize: "52px", fontWeight: 900, color: "#0284c7", lineHeight: "1" }}>
+                  Mint
+                </span>
+                <span style={{ fontSize: "20px", fontWeight: 800, color: "#0284c7", marginLeft: "4px" }}>
+                  ™
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <div
+                  style={{
+                    width: "22px",
+                    height: "22px",
+                    borderRadius: "9999px",
+                    backgroundColor: "#059669",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <span style={{ fontSize: "17px", fontWeight: 800, color: "#065f46" }}>
+                  VERIFIED PROOF  •  ASPIREMINT.IN
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Left Product Column */}
           <div
             style={{
+              position: "relative",
               width: "485px",
               display: "flex",
               flexDirection: "column",
@@ -473,7 +562,7 @@ async function handleScreenshotRequest(req: NextRequest) {
           </div>
 
           {/* Right Review Column */}
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "36px 44px" }}>
+          <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", padding: "36px 44px" }}>
             <span style={{ fontSize: "25px", fontWeight: 600, color: "#212121", marginBottom: "22px" }}>
               Customer Review
             </span>
@@ -502,6 +591,7 @@ async function handleScreenshotRequest(req: NextRequest) {
 
             <div
               style={{
+                display: "flex",
                 fontSize: "16.5px",
                 lineHeight: "1.55",
                 color: "#212121",
@@ -585,7 +675,7 @@ async function handleScreenshotRequest(req: NextRequest) {
               </div>
             </div>
 
-            <div style={{ borderTop: "1px solid #f0f0f0", marginTop: "auto", paddingTop: "22px" }}>
+            <div style={{ display: "flex", borderTop: "1px solid #f0f0f0", marginTop: "auto", paddingTop: "22px" }}>
               <span style={{ color: "#2874f0", fontSize: "17.5px", fontWeight: 600 }}>
                 View all reviews of the product
               </span>
@@ -655,66 +745,6 @@ async function handleScreenshotRequest(req: NextRequest) {
               Flipkart Internet Private Limited, Buildings Alyssa, Begonia &amp; Clove Embassy Tech Village,
               Outer Ring Road, Devarabeesanahalli Village, Bengaluru, 560103, Karnataka, India. CIN : U51109KA2012PTC066107
             </span>
-          </div>
-        </div>
-
-        {/* 5. ASPIREMINT VERIFIED WATERMARK BAR */}
-        <div
-          style={{
-            height: "92px",
-            width: "100%",
-            backgroundColor: "#ffffff",
-            borderTop: "2px solid #e2e8f0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "16px",
-          }}
-        >
-          <div
-            style={{
-              width: "58px",
-              height: "58px",
-              borderRadius: "14px",
-              background: "linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <svg width="42" height="42" viewBox="0 0 100 100" fill="none">
-              <path
-                d="M14 80L38 18L54 62L72 18L88 80"
-                stroke="#ffffff"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path d="M24 57H39" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-            </svg>
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", fontSize: "42px", fontWeight: 800 }}>
-            <span style={{ color: "#0f172a" }}>Aspire</span>
-            <span style={{ color: "#0ea5e9" }}>Mint</span>
-          </div>
-          <div
-            style={{
-              backgroundColor: "#10b981",
-              color: "#ffffff",
-              height: "36px",
-              padding: "0 18px",
-              borderRadius: "18px",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              fontSize: "17.5px",
-              fontWeight: 700,
-            }}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            <span>Verified</span>
           </div>
         </div>
       </div>

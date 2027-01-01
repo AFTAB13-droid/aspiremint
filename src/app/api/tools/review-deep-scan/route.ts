@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { checkRateLimit } from "@/services/otpService";
 import type { FlipkartReview } from "@/modules/review-finder/types";
 import { fetchReviewByPermalinkRef } from "@/modules/review-finder/flipkartClient";
 import { calibrateVariantTails } from "@/modules/review-finder/tailBoundFinder";
@@ -20,6 +23,33 @@ interface DeepScanBody {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions).catch(() => null);
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: "AUTH_REQUIRED",
+        message: "Please log in or register to unlock Hard Scan (Hidden Reviews).",
+      },
+      { status: 401 }
+    );
+  }
+
+  const rateLimit = await checkRateLimit(
+    `rf_deep_limit:${session.user.id}`,
+    30,
+    600
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: `Hard Scan cooldown active. Please try again in ${rateLimit.waitMins} minute(s).`,
+      },
+      { status: 429 }
+    );
+  }
+
   let body: DeepScanBody = {};
   try {
     body = await req.json();

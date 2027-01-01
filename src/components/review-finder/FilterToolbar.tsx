@@ -7,6 +7,7 @@ import {
   X,
   Image as ImageIcon,
   ShieldCheck,
+  UserCheck,
   Radar,
   FileSpreadsheet,
 } from "lucide-react";
@@ -27,6 +28,9 @@ interface FilterToolbarProps {
   setWithPhotosOnly: React.Dispatch<React.SetStateAction<boolean>>;
   verifiedOnly: boolean;
   setVerifiedOnly: React.Dispatch<React.SetStateAction<boolean>>;
+  namedBuyersOnly: boolean;
+  setNamedBuyersOnly: React.Dispatch<React.SetStateAction<boolean>>;
+  namedCount: number;
   deepScanOnly: boolean;
   setDeepScanOnly: React.Dispatch<React.SetStateAction<boolean>>;
   hiddenCount: number;
@@ -59,6 +63,9 @@ export function FilterToolbar({
   setWithPhotosOnly,
   verifiedOnly,
   setVerifiedOnly,
+  namedBuyersOnly,
+  setNamedBuyersOnly,
+  namedCount,
   deepScanOnly,
   setDeepScanOnly,
   hiddenCount,
@@ -75,6 +82,7 @@ export function FilterToolbar({
     Boolean(toMonth) ||
     withPhotosOnly ||
     verifiedOnly ||
+    namedBuyersOnly ||
     deepScanOnly;
 
   return (
@@ -180,6 +188,23 @@ export function FilterToolbar({
           >
             <ShieldCheck className="w-3 h-3" />
             <span>Verified Only</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setNamedBuyersOnly((p) => !p);
+              onFilterChanged();
+            }}
+            title="Hide anonymous Flipkart Customer entries and show reviews with real buyer names"
+            className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer ${
+              namedBuyersOnly
+                ? "bg-blue-600 text-white"
+                : "bg-slate-50 dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
+            }`}
+          >
+            <UserCheck className="w-3 h-3" />
+            <span>Named Buyers ({namedCount})</span>
           </button>
 
           {hiddenCount > 0 && (

@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { checkRateLimit } from "@/services/otpService";
 import connectToDatabase from "@/lib/db";
 import type {
   AspectFilterInfo,
@@ -18,6 +21,9 @@ import {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const GUEST_MAX_REVIEWS = 150;
+const MEMBER_MAX_REVIEWS = 1200;
+
 interface ScanChannel {
   key: string;
   pid: string;
@@ -30,7 +36,9 @@ interface ScanChannel {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const targetUrl = searchParams.get("url")?.trim();
-  const forceFresh = searchParams.get("fresh") === "1";
+  const session = await getServerSession(authOptions).catch(() => null);
+  const isAuthenticated = Boolean(session?.user?.id);
+  const forceFresh = isAuthenticated && searchParams.get("fresh") === "1";
 
   if (!targetUrl) {
     return NextResponse.json(
@@ -74,13 +82,49 @@ export async function GET(req: NextRequest) {
           itm,
         });
 
-        // 0. Fast-path Upstash Redis Cache (< 150ms for repeat scans)
+        if (!isAuthenticated) {
+          const forwarded = req.headers.get("x-forwarded-for") || "";
+          const clientIp =
+            forwarded.split(",")[0]?.trim() ||
+            req.headers.get("x-real-ip") ||
+            "guest";
+          const guestLimit = await checkRateLimit(
+            `rf_guest_scan:${clientIp}`,
+            25,
+            900
+          );
+          if (!guestLimit.allowed) {
+            sendEvent({
+              type: "error",
+              msg: `Guest rate limit reached. Log in or register for unlimited scans, or retry in ${guestLimit.waitMins} minute(s).`,
+            });
+            closed = true;
+            controller.close();
+            return;
+          }
+        }
+
+        // 0. Fast-path Upstash Redis Cache (< 150ms for repeat scans, 0 Flipkart load)
         if (!forceFresh) {
           const cached = await getCachedReviewSnapshot(pid);
-          if (cached && cached.reviews.length > 0) {
+          if (
+            cached &&
+            cached.reviews.length > 0 &&
+            (!isAuthenticated || !cached.isGuestPartial)
+          ) {
+            const visibleSlice = isAuthenticated
+              ? cached.reviews
+              : cached.reviews.slice(0, GUEST_MAX_REVIEWS);
+            const guestCapped =
+              !isAuthenticated &&
+              (cached.reviews.length > GUEST_MAX_REVIEWS ||
+                cached.totalReviews > visibleSlice.length);
+
             sendEvent({
               type: "log",
-              msg: "Loaded from instant AspireMint cache...",
+              msg: isAuthenticated
+                ? "Loaded from instant AspireMint cache..."
+                : "Loaded from instant cache (Guest Preview)...",
             });
             sendEvent({
               type: "meta",
@@ -88,22 +132,24 @@ export async function GET(req: NextRequest) {
               variantPids: cached.variantPids,
               product: cached.product,
               fromCache: true,
+              guestCapped,
             });
             const CHUNK = 50;
-            for (let i = 0; i < cached.reviews.length; i += CHUNK) {
+            for (let i = 0; i < visibleSlice.length; i += CHUNK) {
               sendEvent({
                 type: "batch",
-                reviews: cached.reviews.slice(i, i + CHUNK),
+                reviews: visibleSlice.slice(i, i + CHUNK),
               });
             }
             sendEvent({
               type: "done",
-              totalLoaded: cached.reviews.length,
+              totalLoaded: visibleSlice.length,
               totalReported: cached.totalReviews,
               slotsScanned: 0,
               durationMs: Date.now() - startedAt,
               variantPids: cached.variantPids,
               fromCache: true,
+              guestCapped,
             });
             closed = true;
             controller.close();
@@ -275,6 +321,7 @@ export async function GET(req: NextRequest) {
 
         const initialFresh: FlipkartReview[] = [];
         for (const r of seedReviews) {
+          if (!isAuthenticated && seenIds.size >= GUEST_MAX_REVIEWS) break;
           if (registerReview(r)) initialFresh.push(r);
         }
 
@@ -296,35 +343,48 @@ export async function GET(req: NextRequest) {
           return;
         }
 
-        // 2. Build Scan Channels (skip Page 1 of MOST_RECENT and MOST_HELPFUL already fetched)
-        const channels: ScanChannel[] = [
-          { key: "recent", pid, sort: "MOST_RECENT", cb: false, maxPages: 10 },
-          { key: "helpful", pid, sort: "MOST_HELPFUL", cb: false, maxPages: 10 },
-          { key: "pos", pid, sort: "POSITIVE_FIRST", cb: false, maxPages: 10 },
-          { key: "neg", pid, sort: "NEGATIVE_FIRST", cb: false, maxPages: 10 },
-          { key: "cb_recent", pid, sort: "MOST_RECENT", cb: true, maxPages: 10 },
-          { key: "cb_helpful", pid, sort: "MOST_HELPFUL", cb: true, maxPages: 10 },
-          { key: "cb_pos", pid, sort: "POSITIVE_FIRST", cb: true, maxPages: 8 },
-          { key: "cb_neg", pid, sort: "NEGATIVE_FIRST", cb: true, maxPages: 8 },
-        ];
+        // 2. Build Scan Channels (Guest uses lightweight core channels capped at 150 reviews to save Vercel quota)
+        const MAX_VISIBLE_REVIEWS = isAuthenticated
+          ? MEMBER_MAX_REVIEWS
+          : GUEST_MAX_REVIEWS;
 
-        for (const asp of aspectUrls.slice(0, 6)) {
-          channels.push({
-            key: `asp_${asp.aid}_helpful`,
-            pid,
-            sort: "MOST_HELPFUL",
-            cb: false,
-            maxPages: 5,
-            aspectPath: asp.url,
-          });
-          channels.push({
-            key: `asp_${asp.aid}_recent`,
-            pid,
-            sort: "MOST_RECENT",
-            cb: false,
-            maxPages: 5,
-            aspectPath: asp.url,
-          });
+        const channels: ScanChannel[] = isAuthenticated
+          ? [
+              { key: "recent", pid, sort: "MOST_RECENT", cb: false, maxPages: 10 },
+              { key: "helpful", pid, sort: "MOST_HELPFUL", cb: false, maxPages: 10 },
+              { key: "pos", pid, sort: "POSITIVE_FIRST", cb: false, maxPages: 10 },
+              { key: "neg", pid, sort: "NEGATIVE_FIRST", cb: false, maxPages: 10 },
+              { key: "cb_recent", pid, sort: "MOST_RECENT", cb: true, maxPages: 10 },
+              { key: "cb_helpful", pid, sort: "MOST_HELPFUL", cb: true, maxPages: 10 },
+              { key: "cb_pos", pid, sort: "POSITIVE_FIRST", cb: true, maxPages: 8 },
+              { key: "cb_neg", pid, sort: "NEGATIVE_FIRST", cb: true, maxPages: 8 },
+            ]
+          : [
+              { key: "recent", pid, sort: "MOST_RECENT", cb: false, maxPages: 5 },
+              { key: "helpful", pid, sort: "MOST_HELPFUL", cb: false, maxPages: 5 },
+              { key: "pos", pid, sort: "POSITIVE_FIRST", cb: false, maxPages: 3 },
+              { key: "neg", pid, sort: "NEGATIVE_FIRST", cb: false, maxPages: 3 },
+            ];
+
+        if (isAuthenticated) {
+          for (const asp of aspectUrls.slice(0, 6)) {
+            channels.push({
+              key: `asp_${asp.aid}_helpful`,
+              pid,
+              sort: "MOST_HELPFUL",
+              cb: false,
+              maxPages: 5,
+              aspectPath: asp.url,
+            });
+            channels.push({
+              key: `asp_${asp.aid}_recent`,
+              pid,
+              sort: "MOST_RECENT",
+              cb: false,
+              maxPages: 5,
+              aspectPath: asp.url,
+            });
+          }
         }
 
         const channelState = channels.map((ch) => ({
@@ -333,17 +393,24 @@ export async function GET(req: NextRequest) {
           exhausted: false,
         }));
 
-        const MAX_VISIBLE_REVIEWS = 1200;
         let activeDelayMs = 0;
-        const CONCURRENCY = 10;
+        const CONCURRENCY = isAuthenticated ? 10 : 6;
 
         let rrCursor = 0;
         const getNextTask = (): { stateIdx: number; page: number } | null => {
           if (req.signal.aborted || seenIds.size >= MAX_VISIBLE_REVIEWS) return null;
+          // Early-stop aspect subrequests when product coverage is already strong
+          const alreadyStrongCoverage =
+            seenIds.size >= 700 ||
+            (totalReviewsReported > 0 &&
+              totalReviewsReported <= 300 &&
+              seenIds.size >= totalReviewsReported);
+
           const total = channelState.length;
           for (let checked = 0; checked < total; checked++) {
             const idx = (rrCursor + checked) % total;
             const st = channelState[idx];
+            if (alreadyStrongCoverage && st.ch.aspectPath) continue;
             if (!st.exhausted && st.nextPage <= st.ch.maxPages) {
               const page = st.nextPage;
               st.nextPage++;
@@ -390,6 +457,7 @@ export async function GET(req: NextRequest) {
             } else {
               const freshBatch: FlipkartReview[] = [];
               for (const r of res.reviews) {
+                if (seenIds.size >= MAX_VISIBLE_REVIEWS) break;
                 if (registerReview(r)) freshBatch.push(r);
               }
               if (freshBatch.length > 0) {
@@ -417,9 +485,10 @@ export async function GET(req: NextRequest) {
 
         await Promise.all(Array.from({ length: CONCURRENCY }, runWorker));
 
-        // 3. Auto-Tail Recovery ONLY for small listings (<= 260 reported) where gap exists
+        // 3. Auto-Tail Recovery ONLY for logged-in members on small listings (<= 260 reported)
         const updatedVariants = Array.from(variantPidSet);
         if (
+          isAuthenticated &&
           !req.signal.aborted &&
           totalReviewsReported > 0 &&
           totalReviewsReported <= 260 &&
@@ -502,12 +571,17 @@ export async function GET(req: NextRequest) {
               product: productPayload,
               reviews: collectedReviews,
               cachedAt: Date.now(),
+              isGuestPartial: !isAuthenticated,
             },
-            300
+            isAuthenticated ? 3600 : 1800
           );
         }
 
         const durationMs = Date.now() - startedAt;
+        const guestCapped =
+          !isAuthenticated &&
+          (seenIds.size >= GUEST_MAX_REVIEWS ||
+            totalReviewsReported > seenIds.size);
 
         sendEvent({
           type: "done",
@@ -517,6 +591,7 @@ export async function GET(req: NextRequest) {
           durationMs,
           variantPids: updatedVariants,
           maxIndexPerPid: maxIndexObj,
+          guestCapped,
         });
       } catch (err: any) {
         console.error("Review Stream Error:", err);
